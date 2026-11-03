@@ -4,7 +4,8 @@ Practice hiragana, katakana and Japanese verbs on your phone.
 
 Kakitori (書き取り) means writing from memory: the classic drill where you hear a sound and write the character. That's what the app's Write mode does.
 
-- **Kana:** write each character with your finger and get stroke-order feedback, or review with flashcards and quizzes.
+- **Kana:** write each character with your finger and get stroke-order feedback, or review with flashcards and quizzes. Reading comes first: writing practice for each kana opens once you can read it.
+- **Chart:** race the clock through the whole kana chart. Read it by typing the romaji, or fill in a blank chart, in 1, 2, 3 or 5 minutes, and beat your best score.
 - **Verbs:** learn common verbs five at a time, then drill their forms one at a time: polite and plain, present and past, negative, te-form, "let's" and "want to".
 - **Progress:** reviews are spaced out, so characters you miss come back soon and ones you know come back days later.
 - **Languages:** English, Español, Français, Deutsch, हिन्दी, 简体中文 and 繁體中文, each with its own memory hints. Kakitori follows your phone's language, or you can pick one in Settings.

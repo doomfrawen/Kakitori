@@ -73,7 +73,50 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .seg button{border:0;background:transparent;border-radius:9px;padding:6px 12px;font-size:14px;color:var(--ink-2);min-height:36px;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 0 0 1px var(--line)}
 .seg.modes{display:flex;width:100%}
-.seg.modes button{flex:1;font-size:15px}
+.seg.modes button{flex:1;font-size:15px;padding:6px 6px}
+.lock-note{margin:10px 0 0;font-size:13px;color:var(--ink-3);text-align:center}
+.kc.lk{opacity:.4}
+.ch-setup{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:14px}
+.ch-setup .note,.ch-result .note{margin:0;font-size:14px;color:var(--ink-2)}
+.ch-setup .bar{margin:0}
+.ch-limit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;color:var(--ink-2)}
+.btn.wide{width:100%}
+.ch-bar{position:sticky;top:calc(var(--hdr,56px) + env(safe-area-inset-top,0px));z-index:4;background:var(--paper);margin:0 -16px;padding:10px 16px 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.ch-top{display:flex;align-items:center;gap:12px}
+.ch-time{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;font-family:var(--ui);min-width:3.2ch}
+.ch-time.low{color:var(--pen)}
+.ch-count{flex:1;color:var(--ink-2);font-size:15px}
+.ch-inrow{display:flex;gap:8px}
+.ch-input{flex:1;min-width:0;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-size:18px;padding:0 14px;font-family:var(--ui)}
+.ch-input:focus{outline:none;border-color:var(--ai)}
+.ch-input.off{border-color:var(--pen);color:var(--pen)}
+.ch-choices{grid-template-columns:repeat(4,1fr);margin-top:0;gap:8px}
+.ch-choices .choice{min-height:56px;font-size:28px;padding:4px}
+.ch-choices .choice.right{background:var(--good-soft);border-color:var(--good)}
+.cgrid{display:grid;grid-template-columns:20px repeat(5,1fr);gap:5px;margin:12px 0 4px;max-width:420px}
+.cgrid .hd{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-3);font-family:var(--ui);min-height:16px}
+.cc{aspect-ratio:1/1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);scroll-margin-top:calc(var(--hdr,56px) + var(--chbar,140px) + 8px);scroll-margin-bottom:96px}
+.cc .kg{font-size:22px;line-height:1.1}
+.cc .kr{font-size:11px;line-height:1;color:var(--ink-3);font-family:var(--ui)}
+.cc .kr.big{font-size:15px;color:var(--ai);font-weight:600}
+.cc.cur{border-color:var(--ai);box-shadow:0 0 0 2px var(--ai)}
+.cc.ok{background:var(--good-soft);border-color:var(--good-soft)}
+.cc.ok .kr{color:var(--good)}
+.cc.bad{background:var(--pen-soft);border-color:var(--pen);color:var(--pen)}
+.cc.bad .kr{color:var(--pen)}
+.cc.miss{border-style:dashed;color:var(--ink-3)}
+.cgrid.done .cc{pointer-events:none}
+.ch-result{margin-top:16px;padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.ch-why{margin:0;font-size:15px;color:var(--ink-2)}
+.ch-score{margin:0;font-size:24px}
+.ch-score b{font-size:30px}
+.ch-best{margin:4px 0 0;color:var(--good);font-weight:600}
+.ch-h{margin:18px 0 8px;font-size:15px}
+.ch-miss{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mchip{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;border:1px dashed var(--line);font-size:14px;color:var(--ink-2);font-family:var(--ui)}
+.mchip span{font-size:18px;font-family:var(--kana);color:var(--ink)}
+.mchip.bad{border:1px solid var(--pen);background:var(--pen-soft);color:var(--pen)}
+.mchip.bad span{color:var(--pen)}
 .seg.small button{font-size:13px;padding:4px 10px;min-height:32px}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0}
 .rows-btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:42px;padding:0 12px;display:inline-flex;gap:8px;align-items:center;font-size:14px}
@@ -644,8 +687,9 @@ const HAS_REM = PLATFORM==='android' && !!NATIVE && typeof NATIVE.setReminder===
 let nsTimer=null;
 const LS='renshu-v1';
 function freshState(){
-  return {v:1, t:0, srs:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0},
-    set:{tab:'kana', script:'h', rows:['a','ka'], kmode:'write', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0}};
+  return {v:1, t:0, srs:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
+    set:{tab:'kana', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
+      readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3'}};
 }
 function migrate(o){
   const f=freshState(); if(!o||typeof o!=='object') return f;
@@ -653,6 +697,7 @@ function migrate(o){
   s.set=Object.assign(freshState().set, o.set||{});
   s.day=Object.assign(freshState().day, o.day||{});
   s.srs=o.srs||{}; s.recent=o.recent||{}; s.off=Array.isArray(o.off)?o.off:[];
+  s.chart=(o.chart && typeof o.chart==='object')?o.chart:{};
   return s;
 }
 function readLocal(){ try{ const x=localStorage.getItem(LS); return x?JSON.parse(x):null; }catch(e){ return null; } }
@@ -707,6 +752,7 @@ async function connectRemote(){
   }catch(e){}
 }
 document.addEventListener('visibilitychange', ()=>{
+  chartPause(document.visibilityState==='hidden');
   if(document.visibilityState==='hidden'){ if(rTimer) flushRemote(); if(G.timer) gsync(false); }
   else if(syncOn() && Date.now()-G.lastTry>20000) gsync(true);
 });
@@ -730,6 +776,8 @@ function mergeStates(a, b){
   if(pd(da.date)===pd(dbb.date)) o.day={date:da.date||'', count:Math.max(da.count||0, dbb.count||0), streak:Math.max(da.streak||0, dbb.streak||0)};
   else o.day=Object.assign({}, pd(da.date)>pd(dbb.date)?da:dbb);
   o.t=Math.max(a.t||0, b.t||0);
+  o.chart=Object.assign({}, a.chart||{});
+  for(const k in (b.chart||{})){ if(chBetter(b.chart[k], o.chart[k])) o.chart[k]=b.chart[k]; }
   o.set=Object.assign({}, a.set||{});
   return migrate(o);
 }
@@ -738,7 +786,7 @@ function canon(v){
   if(v && typeof v==='object') return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
   return JSON.stringify(v===undefined?null:v);
 }
-function progressOf(st){ return {srs:st.srs||{}, verbs:st.verbs||0, forms:st.forms||1, recent:st.recent||{}, off:st.off||[], day:st.day||{}}; }
+function progressOf(st){ return {srs:st.srs||{}, verbs:st.verbs||0, forms:st.forms||1, recent:st.recent||{}, off:st.off||[], day:st.day||{}, chart:st.chart||{}}; }
 function sameProgress(a, b){ return canon(progressOf(a))===canon(progressOf(b)); }
 
 /* ================= Phone sync: GitHub or Google ================= */
@@ -922,13 +970,14 @@ function ivLabel(m){ if(m<60) return tn('iv.min', m); if(m<1440) return tn('iv.h
 const GAP_OPTS=[0,1440,4320,10080,20160,43200];
 function capIv(m){ const c=+S.set.maxGap||0; return c ? Math.min(m, c) : m; }
 function nextIv(key, g){ const s=S.srs[key]; const b=s?s.b:0; if(g===0) return IV[0]; return capIv(IV[Math.min(IV.length-1, b+g)]); }
-function grade(key, g){
+function gradeCore(key, g){
   const s=S.srs[key]||{b:0,d:0,n:0,c:0};
   s.n++; if(g>0) s.c++;
   s.b = g===0 ? 0 : Math.min(IV.length-1, s.b+g);
   s.d = Date.now()+capIv(IV[s.b])*60000;
-  S.srs[key]=s; tickDay(); save();
+  S.srs[key]=s; tickDay();
 }
+function grade(key, g){ gradeCore(key, g); save(); }
 function tickDay(){
   const t=today();
   if(S.day.date!==t){
@@ -993,6 +1042,9 @@ function renderToday(){
 
 /* ================= Kana ================= */
 function kanaPool(){ const sc=S.set.script; return KANA.filter(it=>S.set.rows.includes(it.row) && (sc==='b'||sc===it.s)); }
+// Read first: a kana opens for writing once its reading is Familiar, or once it already has writing practice.
+function writeOpen(it){ return !S.set.readFirst || level('kr:'+it.ch)>=2 || !!S.srs['kw:'+it.ch] || W.pin===it.ch; }
+function writePool(){ return kanaPool().filter(writeOpen); }
 function rowLabel(row){ return [...(S.set.script==='k'?row.k:row.h)][0]; }
 function rowsSummary(){
   const ids=ROWS.filter(r=>S.set.rows.includes(r.id));
@@ -1003,8 +1055,10 @@ function rowsSummary(){
 }
 function renderKana(v){
   const pool=kanaPool();
+  const modes=seg('kmode',[['write',t('mode.write')],['cards',t('mode.cards')],['quiz',t('mode.quiz')],['chart',t('mode.chart')]],S.set.kmode,'modes');
+  if(S.set.kmode==='chart'){ v.innerHTML=`${modes}<div id="stage"></div>`; renderChart($('#stage')); return; }
   v.innerHTML = `
-    ${seg('kmode',[['write',t('mode.write')],['cards',t('mode.cards')],['quiz',t('mode.quiz')]],S.set.kmode,'modes')}
+    ${modes}
     <div class="bar">
       ${seg('script',[['h',t('script.h')],['k',t('script.k')],['b',t('script.b')]],S.set.script,'small')}
       <button class="rows-btn" data-act="rows" aria-expanded="${R.rowsOpen}"><span class="muted">${esc(t('rows'))}</span><span lang="ja" class="rows-sum">${rowsSummary()}</span></button>
@@ -1013,7 +1067,13 @@ function renderKana(v){
     <div id="stage"></div>`;
   const stage=$('#stage');
   if(!pool.length){ stage.innerHTML=`<div class="empty"><p class="lead">${esc(t('rows.empty'))}</p>${R.rowsOpen?'':`<button class="btn primary" data-act="rows">${esc(t('rows.choose'))}</button>`}</div>`; return; }
-  if(S.set.kmode==='write') renderWrite(stage,pool);
+  if(S.set.kmode==='write'){
+    const open=pool.filter(writeOpen);
+    if(!open.length){ stage.innerHTML=`<div class="empty"><p class="lead">${esc(t('write.locked'))}</p><button class="btn primary" data-act="set" data-k="kmode" data-v="cards">${esc(t('write.gocards'))}</button></div>`; return; }
+    renderWrite(stage,open);
+    const shut=pool.length-open.length;
+    if(shut) stage.insertAdjacentHTML('beforeend', `<p class="lock-note">${esc(tn('write.lockedsome', shut))}</p>`);
+  }
   else if(S.set.kmode==='cards') renderCards(stage,pool);
   else renderQuiz(stage,pool);
 }
@@ -1256,6 +1316,185 @@ function renderQuiz(stage,pool){
     <div class="after" aria-live="polite">${after}</div>`;
 }
 
+/* ----- Chart: the whole kana chart against the clock ----- */
+const K={run:false, result:null};
+const CH_MINS=['1','2','3','5'];
+const CH_HEAD={a:'',ka:'k',sa:'s',ta:'t',na:'n',ha:'h',ma:'m',ya:'y',ra:'r',wa:'w',ga:'g',za:'z',da:'d',ba:'b',pa:'p'};
+// Other spellings people type for the same sound.
+const CH_ALT={shi:['si'],chi:['ti'],tsu:['tu'],fu:['hu'],ji:['zi','jy'],di:['ji','dji','dzi'],du:['zu','dzu'],n:['nn'],wo:['o']};
+function chartBuild(sc, set){
+  const cells=[], heads=[];
+  ROWS.filter(row=>set==='all' || !row.from).forEach(row=>{
+    const chars=[...(sc==='k'?row.k:row.h)];
+    const r=heads.length;
+    if(row.id==='wa'){
+      heads.push('w', 'n');
+      cells.push({ch:chars[0], r:row.r[0], row:r, col:0}, {ch:chars[1], r:row.r[1], row:r, col:4}, {ch:chars[2], r:row.r[2], row:r+1, col:0});
+      return;
+    }
+    heads.push(CH_HEAD[row.id]);
+    const cols = chars.length===5 ? [0,1,2,3,4] : [0,2,4];
+    chars.forEach((ch,i)=>cells.push({ch, r:row.r[i], row:r, col:cols[i]}));
+  });
+  return {cells, heads};
+}
+function chCount(set){ return chartBuild('h', set).cells.length; }
+function chKey(){ return S.set.cscript+S.set.ctype+S.set.cset+S.set.cmin; }
+function chBetter(a, b){ return !!a && (!b || a.ok>b.ok || (a.ok===b.ok && a.ms<b.ms)); }
+function fmtClock(ms, up){ const s=Math.max(0, up?Math.ceil(ms/1000):Math.round(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function chElapsed(){ return K.used + (K.paused?0:Date.now()-K.since); }
+function chAccepts(c){ return [c.r, ...(CH_ALT[c.r]||[])]; }
+function chNorm(v){ return String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z]/g,''); }
+
+function chartStart(){
+  const {cells, heads}=chartBuild(S.set.cscript, S.set.cset);
+  cells.forEach(c=>{ c.st=''; });
+  const idx=cells.map((_,i)=>i);
+  Object.assign(K, {run:true, result:null, type:S.set.ctype, cells, heads, order:S.set.ctype==='fill'?shuffle(idx):idx,
+    limit:(+S.set.cmin||3)*60000, used:0, since:Date.now(), paused:false, lock:false});
+  K.cur=K.order[0];
+  if(K.type==='fill') K.choices=chartChoices();
+  clearInterval(K.tick); K.tick=setInterval(chartTick, 250);
+  render(); window.scrollTo(0,0);
+}
+function chartTick(){
+  if(!K.run) return;
+  const left=K.limit-chElapsed();
+  const el=$('#ch-time'); if(el){ el.textContent=fmtClock(left, true); el.classList.toggle('low', left<=10000); }
+  if(left<=0) chartFinish('time');
+}
+function chartPause(p){
+  if(!K.run || K.paused===p) return;
+  if(p){ K.used+=Date.now()-K.since; K.paused=true; } else { K.since=Date.now(); K.paused=false; }
+}
+function chartChoices(){
+  const it=KBY[K.cells[K.cur].ch];
+  return makeKanaChoices(it, K.cells.map(c=>KBY[c.ch]));
+}
+// Moves to the next unanswered box after the current one. Returns false when the chart is full.
+function chartNext(){
+  const n=K.order.length, pos=K.order.indexOf(K.cur);
+  for(let j=1;j<=n;j++){ const i=K.order[(pos+j)%n]; if(!K.cells[i].st && i!==K.cur){ K.cur=i; return true; } }
+  return !K.cells[K.cur].st;
+}
+function chartMark(st){
+  K.cells[K.cur].st=st;
+  if(!chartNext()){ chartFinish('done'); return; }
+  if(K.type==='fill') K.choices=chartChoices();
+  chartPaint();
+}
+function chartSkip(){ if(!K.run) return; chartNext(); if(K.type==='fill') K.choices=chartChoices(); chartPaint(); }
+function chartSubmit(){
+  const el=$('#ch-in'); const v=chNorm(el && el.value);
+  if(el){ el.value=''; el.classList.remove('off'); }
+  if(!v){ chartSkip(); return; }
+  chartMark(chAccepts(K.cells[K.cur]).includes(v)?'ok':'bad');
+}
+function chartFinish(why){
+  if(!K.run) return;
+  chartPause(true); clearInterval(K.tick); K.run=false;
+  const ms=Math.min(K.used, K.limit), total=K.cells.length, ok=K.cells.filter(c=>c.st==='ok').length, now=Date.now();
+  // Reading reviews: right answers count for kana that were new or due, and misses come back soon.
+  K.cells.forEach(c=>{
+    const key='kr:'+c.ch, s=S.srs[key];
+    if(c.st==='bad') gradeCore(key, 0);
+    else if(c.st==='ok' && (!s || s.d<=now)) gradeCore(key, 1);
+  });
+  const rec={ok, total, ms, at:now}, k=chKey(), prev=S.chart[k]||null;
+  const best=ok>0 && chBetter(rec, prev);
+  if(best) S.chart[k]=rec;
+  K.result={why, ok, total, ms, best, prev};
+  save(); render(); window.scrollTo(0,0);
+}
+
+function chartGridHTML(){
+  const read=K.type==='read', live=K.run;
+  let h='<span class="hd"></span>'+['a','i','u','e','o'].map(v=>`<span class="hd">${v}</span>`).join('');
+  K.heads.forEach((hd,ri)=>{ h+=`<span class="hd" style="grid-row:${ri+2}">${hd}</span>`; });
+  K.cells.forEach((c,i)=>{
+    const cur=live && i===K.cur;
+    let inner, label;
+    if(!live){ inner=`<span class="kg" lang="ja">${c.ch}</span><span class="kr">${c.r}</span>`; label=c.ch+' '+c.r; }
+    else if(read){ inner=`<span class="kg" lang="ja">${c.ch}</span>${c.st?`<span class="kr">${c.r}</span>`:''}`; label=c.st?c.ch+' '+c.r:c.ch; }
+    else { inner=c.st?`<span class="kg" lang="ja">${c.ch}</span>`:(cur?`<span class="kr big">${c.r}</span>`:''); label=c.st?c.ch+' '+c.r:c.r; }
+    const cls='cc'+(c.st?' '+c.st:(live?'':' miss'))+(cur?' cur':'');
+    h+=`<button class="${cls}" data-act="chcell" data-i="${i}" style="grid-row:${c.row+2};grid-column:${c.col+2}" aria-label="${esc(label)}"${cur?' aria-current="true"':''}>${inner}</button>`;
+  });
+  return h;
+}
+function chartChoicesHTML(){
+  return K.choices.map((c,i)=>`<button class="choice" data-act="chpick" data-i="${i}">${ja(c.ch)}</button>`).join('');
+}
+function chartDone(){ return K.cells.filter(c=>c.st).length; }
+function chartPaint(){
+  const g=$('#ch-grid'); if(!g) return;
+  g.innerHTML=chartGridHTML();
+  const n=$('#ch-count'); if(n) n.textContent=t('chart.count',{done:chartDone(), total:K.cells.length});
+  if(K.type==='fill'){ const c=$('#ch-choices'); if(c) c.innerHTML=chartChoicesHTML(); }
+  chartSizes();
+  const cur=g.querySelector('.cur'); if(cur) cur.scrollIntoView({block:'nearest'});
+}
+// The sticky timer bar sits under the sticky header; boxes scroll clear of both.
+function chartSizes(){
+  const top=$('.top'), bar=$('#ch-bar'), st=document.documentElement.style;
+  if(top) st.setProperty('--hdr', top.offsetHeight+'px');
+  if(bar) st.setProperty('--chbar', bar.offsetHeight+'px');
+}
+function renderChart(stage){
+  if(K.run){
+    const read=K.type==='read';
+    stage.innerHTML = `
+      <div class="ch-bar" id="ch-bar">
+        <div class="ch-top"><span class="ch-time" id="ch-time" role="timer" aria-label="${esc(t('chart.left'))}">${fmtClock(K.limit-chElapsed(), true)}</span>
+          <span class="ch-count" id="ch-count">${esc(t('chart.count',{done:chartDone(), total:K.cells.length}))}</span>
+          <button class="btn small ghost" data-act="chstop">${esc(t('chart.stop'))}</button></div>
+        ${read
+          ? `<div class="ch-inrow"><input id="ch-in" class="ch-input" data-inp="chin" type="text" inputmode="email" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${esc(t('chart.ph'))}" aria-label="${esc(t('chart.ph'))}"><button class="btn small" data-act="chskip">${esc(t('chart.skip'))}</button></div>`
+          : `<div class="choices ch-choices" id="ch-choices">${chartChoicesHTML()}</div>`}
+      </div>
+      <div class="cgrid" id="ch-grid">${chartGridHTML()}</div>`;
+    chartSizes();
+    if(read){
+      const inp=$('#ch-in');
+      inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); chartSubmit(); } });
+      inp.focus({preventScroll:true});
+    }
+    return;
+  }
+  if(K.result){
+    const r=K.result;
+    const bad=K.cells.filter(c=>c.st==='bad'), left=K.cells.filter(c=>!c.st).length;
+    const head=t(r.why==='done'?'chart.done':r.why==='time'?'chart.timeup':'chart.stopped');
+    const bestLine = r.best ? `<p class="ch-best">${esc(t('chart.newbest'))}</p>`
+      : r.prev ? `<p class="note">${esc(t('chart.best',{ok:r.prev.ok, total:r.prev.total, time:fmtClock(r.prev.ms)}))}</p>` : '';
+    stage.innerHTML = `
+      <div class="ch-result">
+        <p class="ch-why">${esc(head)}</p>
+        <p class="ch-score">${t('chart.score',{ok:`<b>${r.ok}</b>`, total:r.total})}</p>
+        <p class="note">${esc(t('chart.used',{time:fmtClock(r.ms)}))}</p>
+        ${bestLine}
+      </div>
+      ${bad.length?`<h3 class="ch-h">${esc(t('chart.missed'))}</h3><div class="ch-miss">${bad.map(c=>`<span class="mchip bad"><span lang="ja">${c.ch}</span> ${c.r}</span>`).join('')}</div><p class="note">${esc(t('chart.reviewnote'))}</p>`:''}
+      ${left?`<p class="note">${esc(tn('chart.unanswered', left))}</p>`:''}
+      ${!bad.length && !left?`<p class="note">${esc(t('chart.perfect'))}</p>`:''}
+      <div class="actions"><button class="btn" data-act="chsetup">${esc(t('chart.settings'))}</button><button class="btn primary" data-act="chstart">${esc(t('chart.again'))}</button></div>
+      <div class="cgrid done" id="ch-grid">${chartGridHTML()}</div>`;
+    return;
+  }
+  const rec=S.chart[chKey()];
+  const sizes=[['basic',t('chart.basic',{n:chCount('basic')})],['all',t('chart.all',{n:chCount('all')})]];
+  stage.innerHTML = `
+    <div class="ch-setup">
+      ${seg('ctype',[['read',t('chart.read')],['fill',t('chart.fill')]],S.set.ctype,'small')}
+      <p class="note">${esc(t(S.set.ctype==='fill'?'chart.fillnote':'chart.readnote'))}</p>
+      <div class="bar">${seg('cscript',[['h',t('script.h')],['k',t('script.k')]],S.set.cscript,'small')}</div>
+      <div class="bar">${seg('cset',sizes,S.set.cset,'small')}</div>
+      <div class="ch-limit"><span>${esc(t('chart.time'))}</span>${seg('cmin',CH_MINS.map(m=>[m,tn('iv.min',+m)]),String(S.set.cmin),'small')}</div>
+      <p class="note">${esc(rec?t('chart.best',{ok:rec.ok, total:rec.total, time:fmtClock(rec.ms)}):t('chart.nobest'))}</p>
+      <button class="btn primary wide" data-act="chstart">${esc(t('chart.start'))}</button>
+    </div>`;
+}
+
 /* ================= Verbs ================= */
 function renderVerbs(v){
   v.innerHTML = `${seg('vmode',[['learn',t('vmode.learn')],['drill',t('vmode.drill')],['look',t('vmode.look')]],S.set.vmode,'modes')}<div id="stage"></div>`;
@@ -1475,7 +1714,8 @@ function renderProgress(v){
     chars.forEach((ch,i)=>{
       const it=KBY[ch], lv=level(pre+ch), st=S.srs[pre+ch];
       counts[lv]++; if(st && st.d<=now) due++;
-      grid+=`<button class="kc l${lv}" data-act="kopen" data-ch="${ch}" style="grid-column:${cols[i]}" aria-label="${esc(t('prog.cell',{ch, r:it.r, level:lvName(lv)}))}"><span class="kg" lang="ja">${ch}</span>${S.set.romaji?`<span class="kr">${it.r}</span>`:''}</button>`;
+      const lk = pre==='kw:' && !writeOpen(it);
+      grid+=`<button class="kc l${lv}${lk?' lk':''}" data-act="kopen" data-ch="${ch}" style="grid-column:${cols[i]}" aria-label="${esc(lk?t('prog.cellocked',{ch, r:it.r}):t('prog.cell',{ch, r:it.r, level:lvName(lv)}))}"><span class="kg" lang="ja">${ch}</span>${S.set.romaji?`<span class="kr">${it.r}</span>`:''}</button>`;
     });
   });
   const legend=`<ul class="lv-legend" aria-label="${esc(t('prog.legend',{skill:t(S.set.pskill==='w'?'writing':'reading'), script:t(sc==='k'?'script.k':'script.h')}))}">${[0,1,2,3].map(i=>`<li><i class="sw l${i}" aria-hidden="true"></i>${esc(lvName(i))} <b>${counts[i]}</b></li>`).join('')}</ul>`;
@@ -1599,7 +1839,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='1.8';
+  const ver='1.9';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
@@ -1611,7 +1851,9 @@ function renderSettings(v){
     <section class="set-sec"><h2>${esc(t('set.review'))}</h2>
       <p class="note" style="margin:0 0 8px">${esc(t('set.reviewnote'))}</p>
       <div class="set-row"><label for="set-gap">${esc(t('set.gaplabel'))}</label>
-        <select id="set-gap" class="sel" data-chg="maxgap">${GAP_OPTS.map(gv=>`<option value="${gv}"${(+S.set.maxGap||0)===gv?' selected':''}>${esc(t('gap.'+gv))}</option>`).join('')}</select></div></section>
+        <select id="set-gap" class="sel" data-chg="maxgap">${GAP_OPTS.map(gv=>`<option value="${gv}"${(+S.set.maxGap||0)===gv?' selected':''}>${esc(t('gap.'+gv))}</option>`).join('')}</select></div>
+      <label class="switch"><input type="checkbox" id="set-readfirst" data-chg="readfirst" ${S.set.readFirst?'checked':''}> ${esc(t('set.readfirst'))}</label>
+      <p class="note" style="margin:0">${esc(t('set.readfirstnote'))}</p></section>
     ${remSection()}
     ${sync}
     <section class="set-sec"><h2>${esc(t('backup.title'))}</h2>
@@ -1813,6 +2055,8 @@ try{ darkMQ.addEventListener('change', paintThemeChrome); }catch(e){ try{ darkMQ
 // Android back button (called by the app shell). Returns true when it handled the press.
 window.renshuBack=function(){
   if(R.tour!=null){ closeTour(); return true; }
+  if(K.run){ chartFinish('stopped'); return true; }
+  if(K.result && S.set.tab==='kana' && S.set.kmode==='chart'){ K.result=null; render(); return true; }
   if(R.sheet){ closeSheet(); return true; }
   if(R.rowsOpen){ R.rowsOpen=false; render(); return true; }
   if(S.set.tab==='settings'){ ACT.settingsclose(); return true; }
@@ -1846,10 +2090,11 @@ const ACT={
   set(b){
     const k=b.dataset.k, val=b.dataset.v;
     if(S.set[k]===val) return;
+    if(k==='kmode' && K.run) chartFinish('stopped');
     S.set[k]=val;
     if(k==='script'){ W.item=null; C.item=null; Q.item=null; }
     if(k==='dir'){ C.flipped=false; Q.item=null; }
-    if(k==='kmode'){ clearTimeout(Q.timer); }
+    if(k==='kmode'){ clearTimeout(Q.timer); K.result=null; }
     if(k==='vmode'){ R.newBatch=null; }
     if(k==='theme'){ applyTheme(); writeLocal(); render(); return; }
     save(); render();
@@ -1877,7 +2122,24 @@ const ACT={
     W.suggest=res.pass?1:0; W.anim++; render();
     if(!W.strokes.length) setTimeout(()=>{ if(W.checked){ playOrder(); } },300);
   },
-  wgrade(b){ grade(W.key, +b.dataset.g); nextWrite(kanaPool()); render(); },
+  chstart(){ chartStart(); },
+  chstop(){ chartFinish('stopped'); },
+  chskip(){ chartSkip(); const i=$('#ch-in'); if(i) i.focus({preventScroll:true}); },
+  chsetup(){ K.result=null; render(); },
+  chcell(b){
+    if(!K.run || K.type!=='read') return;
+    const i=+b.dataset.i; if(K.cells[i].st) return;
+    K.cur=i; chartPaint(); const inp=$('#ch-in'); if(inp) inp.focus({preventScroll:true});
+  },
+  chpick(b){
+    if(!K.run || K.lock) return;
+    const c=K.cells[K.cur], pick=K.choices[+b.dataset.i];
+    if(pick.ch===c.ch){ chartMark('ok'); return; }
+    K.lock=true; b.classList.add('wrong');
+    document.querySelectorAll('#ch-choices .choice').forEach((x,j)=>{ if(K.choices[j].ch===c.ch) x.classList.add('right'); });
+    setTimeout(()=>{ K.lock=false; if(K.run) chartMark('bad'); }, 450);
+  },
+  wgrade(b){ grade(W.key, +b.dataset.g); nextWrite(writePool()); render(); },
   flip(){
     C.flipped=!C.flipped;
     const f=$('.flash'); if(f){ f.classList.toggle('flipped',C.flipped); f.setAttribute('aria-label',t(C.flipped?'card.answer':'card.tap')); }
@@ -1927,6 +2189,7 @@ const ACT={
     toast(t(ok?'backup.copied':'backup.select'));
   },
   settings(){
+    if(K.run) chartFinish('stopped');
     if(S.set.tab==='settings'){ ACT.settingsclose(); return; }
     R.prevTab=S.set.tab; S.set.tab='settings'; R.rowsOpen=false; render(); window.scrollTo(0,0);
   },
@@ -2002,7 +2265,7 @@ const ACT={
     if(!S.set.rows.includes(it.row)){ const set=new Set(S.set.rows); set.add(it.row); S.set.rows=ROWS.map(r=>r.id).filter(x=>set.has(x)); }
     if(S.set.script!=='b' && S.set.script!==it.s) S.set.script=it.s;
     S.set.tab='kana'; R.rowsOpen=false; Q.item=null;
-    if(b.dataset.m==='w'){ S.set.kmode='write'; setWrite('kw:'+it.ch); }
+    if(b.dataset.m==='w'){ S.set.kmode='write'; W.pin=it.ch; setWrite('kw:'+it.ch); }
     else { S.set.kmode='cards'; C.key='kr:'+it.ch; C.item=it; C.flipped=false; }
     closeSheet(true); save(); render(); window.scrollTo(0,0);
   },
@@ -2013,10 +2276,17 @@ const ACT={
   }
 };
 const INP={
+  chin(el){
+    if(!K.run || K.type!=='read') return;
+    const v=chNorm(el.value), acc=chAccepts(K.cells[K.cur]);
+    if(acc.includes(v)){ el.value=''; el.classList.remove('off'); chartMark('ok'); return; }
+    el.classList.toggle('off', !!v && !acc.some(a=>a.startsWith(v)));
+  },
   ans(t){ D.typed=t.value; const p=$('#preview'); if(p) p.textContent=toKana(t.value); },
   q(t){ R.query=t.value; R.open=null; $('#vlist').innerHTML=lookList(); }
 };
 const CHG={
+  readfirst(el){ S.set.readFirst=el.checked; W.item=null; save(); render(); const c=$('#set-readfirst'); if(c) c.focus({preventScroll:true}); },
   romaji(el){ S.set.romaji=el.checked; writeLocal(); render(); const c=$('[data-chg="romaji"]'); if(c) c.focus({preventScroll:true}); },
   lang(el){ S.set.lang=el.value||'auto'; applyLang(); writeLocal(); render(); const c=$('#set-lang'); if(c) c.focus({preventScroll:true}); },
   maxgap(el){
@@ -2052,7 +2322,7 @@ const CHG={
 
 document.addEventListener('click', e=>{
   const tab=e.target.closest('.tabs button');
-  if(tab){ if(S.set.tab!==tab.dataset.tab){ S.set.tab=tab.dataset.tab; R.rowsOpen=false; save(); render(); window.scrollTo(0,0); } return; }
+  if(tab){ if(S.set.tab!==tab.dataset.tab){ if(K.run) chartFinish('stopped'); S.set.tab=tab.dataset.tab; R.rowsOpen=false; save(); render(); window.scrollTo(0,0); } return; }
   const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
   const fn=ACT[b.dataset.act]; if(fn) fn(b,e);
 });

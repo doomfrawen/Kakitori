@@ -2,7 +2,7 @@
 
 python3 store/screens.py <offline index.html> <klee font dir> <output dir> [icon-512.png]
 
-Writes <output dir>/<locale>/images/phoneScreenshots/1..5.png (1080x1920, a caption over the app)
+Writes <output dir>/<locale>/images/phoneScreenshots/1..6.png (1080x1920, a caption over the app)
 and <output dir>/<locale>/images/featureGraphic.png (1024x500), plus icon.png when docs/icon-512.png is given.
 Progress is seeded so the screens show a learner a week in, not an empty app.
 """
@@ -13,6 +13,8 @@ from playwright.sync_api import sync_playwright
 APP, FONTS, OUT = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve(), pathlib.Path(sys.argv[3])
 HERE = pathlib.Path(__file__).resolve().parent
 JSON = next(d for d in [HERE.parent / 'i18n' / 'json', HERE.parent / 'src' / 'i18n' / 'json'] if d.exists())
+CHART_CAP = {'en': 'Race the clock', 'es': 'Contra reloj', 'fr': 'Contre la montre', 'de': 'Gegen die Uhr',
+             'hi': 'घड़ी से मुकाबला', 'zh-Hans': '限时挑战', 'zh-Hant': '限時挑戰'}
 LANGS = [('en', 'en-US'), ('es', 'es-ES'), ('fr', 'fr-FR'), ('de', 'de-DE'), ('hi', 'hi-IN'), ('zh-Hans', 'zh-CN'), ('zh-Hant', 'zh-TW')]
 UI_FONT = {'hi': '"Noto Sans Devanagari", sans-serif', 'zh-Hans': '"Noto Sans CJK SC", "Noto Sans SC", sans-serif',
            'zh-Hant': '"Noto Sans CJK TC", "Noto Sans TC", sans-serif'}
@@ -97,7 +99,18 @@ def main():
             pg.evaluate('() => document.activeElement && document.activeElement.blur()')
             raw.append((T('tour.1.title'), pg.screenshot(), False))
 
-            # 2. Cards: flipped, with the grade buttons
+            # 2. Chart: reading the whole chart against the clock
+            pg.tap('[data-k="kmode"][data-v="chart"]'); pg.wait_for_timeout(200)
+            pg.tap('[data-k="ctype"][data-v="read"]'); pg.tap('[data-k="cmin"][data-v="3"]'); pg.wait_for_timeout(100)
+            pg.tap('[data-act="chstart"]'); pg.wait_for_timeout(300)
+            for r in ['a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko', 'sa', 'shi', 'su']:
+                pg.type('#ch-in', r); pg.wait_for_timeout(40)
+            pg.wait_for_timeout(1300)
+            pg.evaluate('() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); }')
+            raw.append((CHART_CAP[lang], pg.screenshot(), False))
+            pg.tap('[data-act="chstop"]'); pg.wait_for_timeout(300)
+
+            # 3. Cards: flipped, with the grade buttons
             pg.tap('[data-k="kmode"][data-v="cards"]'); pg.wait_for_timeout(200)
             pg.tap('.flash'); pg.wait_for_timeout(700)
             raw.append((T('tour.2.title'), pg.screenshot(), False))

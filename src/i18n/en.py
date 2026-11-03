@@ -9,7 +9,7 @@ UI = {
  'mn.sep': ' ', 'list.sep': ', ',
 
  # kana
- 'mode.write': 'Write', 'mode.cards': 'Cards', 'mode.quiz': 'Quiz',
+ 'mode.write': 'Write', 'mode.cards': 'Cards', 'mode.quiz': 'Quiz', 'mode.chart': 'Chart',
  'script.h': 'Hiragana', 'script.k': 'Katakana', 'script.b': 'Both',
  'scriptname.h': 'hiragana', 'scriptname.k': 'katakana',
  'in.h': 'in hiragana', 'in.k': 'in katakana',
@@ -40,6 +40,27 @@ UI = {
  'iv.min.one': '{n} min', 'iv.min.other': '{n} min',
  'iv.h.one': '{n} h', 'iv.h.other': '{n} h',
  'iv.day.one': '{n} day', 'iv.day.other': '{n} days',
+ 'write.locked': 'Writing opens for each kana once you can read it. Practice reading in Cards, Quiz or Chart first.',
+ 'write.lockedsome.one': '{n} more kana opens for writing once you can read it.',
+ 'write.lockedsome.other': '{n} more kana open for writing once you can read them.',
+ 'write.gocards': 'Practice reading',
+
+ # timed chart
+ 'chart.read': 'Read', 'chart.fill': 'Fill',
+ 'chart.readnote': 'Type the romaji for every kana on the chart before time runs out.',
+ 'chart.fillnote': 'Each empty box shows a sound. Tap the kana that belongs there.',
+ 'chart.basic': 'Basic ({n})', 'chart.all': 'Full ({n})',
+ 'chart.time': 'Time limit',
+ 'chart.best': 'Best: {ok} of {total} in {time}.', 'chart.nobest': 'No best score yet.',
+ 'chart.start': 'Start', 'chart.stop': 'Stop', 'chart.skip': 'Skip',
+ 'chart.ph': 'Type the romaji', 'chart.left': 'Time left', 'chart.count': '{done} of {total}',
+ 'chart.done': 'Chart complete', 'chart.timeup': "Time's up", 'chart.stopped': 'Stopped',
+ 'chart.score': '{ok} of {total} right', 'chart.used': 'Time: {time}', 'chart.newbest': 'New best!',
+ 'chart.missed': 'Missed',
+ 'chart.unanswered.one': '{n} kana not answered.', 'chart.unanswered.other': '{n} kana not answered.',
+ 'chart.reviewnote': 'Kana you got wrong come back first in Cards and Quiz.',
+ 'chart.perfect': 'Every kana right. Try a shorter time limit next.',
+ 'chart.again': 'Try again', 'chart.settings': 'Change settings',
 
  # verbs
  'vmode.learn': 'Learn', 'vmode.drill': 'Conjugate', 'vmode.look': 'Look up',
@@ -99,7 +120,7 @@ UI = {
  'prog.due.one': '{n} due for review.', 'prog.due.other': '{n} due for review.',
  'prog.note': 'Reading comes from Cards and Quiz, writing from drawing. Tap a kana for its strokes and stats.',
  'prog.verbsline': '{n} of {total} verbs learned.',
- 'prog.locked': 'Locked', 'prog.pct': '{p}% of last {n}', 'prog.notyet': 'Not practiced yet',
+ 'prog.locked': 'Locked', 'prog.cellocked': '{ch} {r}, opens for writing after reading', 'prog.pct': '{p}% of last {n}', 'prog.notyet': 'Not practiced yet',
  'lv.0': 'Not seen', 'lv.1': 'Learning', 'lv.2': 'Familiar', 'lv.3': 'Strong',
 
  # kana detail sheet
@@ -115,7 +136,7 @@ UI = {
  'tour.1.title': 'Write each kana',
  'tour.1.text': 'In Kana, Write shows a sound. Draw its kana with your finger, then tap Check. Red numbers show the right stroke order. New kana play their strokes first, and Trace adds a guide any time.',
  'tour.2.title': 'Read with cards and quizzes',
- 'tour.2.text': 'Cards and Quiz train reading. Grade yourself after each card: Again brings it back in a minute, Easy pushes it out by days. Rows picks which kana you practice.',
+ 'tour.2.text': 'Cards and Quiz train reading. Grade yourself after each card: Again brings it back in a minute, Easy pushes it out by days. Chart races the clock through the whole kana chart.',
  'tour.3.title': 'Verbs, five at a time',
  'tour.3.text': 'In Verbs, Learn adds five verbs at a time. Conjugate drills one form at a time, and the next form unlocks once you get 10 of your last 12 right.',
  'tour.4.title': 'Watch your progress',
@@ -134,6 +155,8 @@ UI = {
  'gap.toast': '{label} at the longest.',
  'gap.moved.one': '1 review moved sooner.', 'gap.moved.other': '{n} reviews moved sooner.',
  'gap.auto': 'Kakitori will space reviews out on its own.',
+ 'set.readfirst': 'Learn to read each kana before writing it',
+ 'set.readfirstnote': 'Writing practice opens for a kana once its reading is Familiar on the Progress screen.',
 
  # reminders
  'rem.title': 'Reminders', 'rem.toggle': 'Remind me to practice every day', 'rem.time': 'Time',

@@ -7,7 +7,7 @@ Everything the Play Console asks for, ready to copy. App ID: `app.kakitori`.
 | Path | What it is |
 | --- | --- |
 | `play/<locale>/title.txt`, `short_description.txt`, `full_description.txt` | Store listing text (30, 80 and 4000 characters at most) |
-| `play/<locale>/images/phoneScreenshots/1-5.png` | Phone screenshots, 1080×1920, captioned in that language |
+| `play/<locale>/images/phoneScreenshots/1-6.png` | Phone screenshots, 1080×1920, captioned in that language |
 | `play/<locale>/images/featureGraphic.png` | Feature graphic, 1024×500 |
 | `play/en-US/images/icon.png` | App icon, 512×512 |
 | `listing.py` | The listing text for every language. Run `python3 store/listing.py store/play` after editing it |

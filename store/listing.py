@@ -24,6 +24,8 @@ READ WITH CARDS AND QUIZZES
 • Flashcards and quizzes train reading both ways: kana to sound, and sound to kana.
 • Grade yourself after each card. Kana you miss come back within minutes, and kana you know come back days later.
 • Choose exactly which rows to practice, including the ゛ and ゜ sounds.
+• Race the clock: read or fill in the whole kana chart in 1, 2, 3 or 5 minutes and beat your best score.
+• Read first: writing practice for each kana opens once you can read it.
 
 LEARN VERBS FIVE AT A TIME
 • 85 everyday verbs, from 食べる (to eat) to 結婚する (to get married).
@@ -59,6 +61,8 @@ LEE CON TARJETAS Y TESTS
 • Las tarjetas y los tests entrenan la lectura en los dos sentidos: de kana a sonido y de sonido a kana.
 • Califícate tras cada tarjeta. Los kana que fallas vuelven en minutos y los que ya sabes, días después.
 • Elige exactamente qué filas practicar, incluidos los sonidos con ゛ y ゜.
+• Contra reloj: lee o completa toda la tabla de kana en 1, 2, 3 o 5 minutos y supera tu mejor marca.
+• Primero la lectura: la escritura de cada kana se abre cuando ya sabes leerlo.
 
 VERBOS, DE CINCO EN CINCO
 • 85 verbos cotidianos, desde 食べる (comer) hasta 結婚する (casarse).
@@ -94,6 +98,8 @@ LIS AVEC LES CARTES ET LES QUIZ
 • Les cartes et les quiz entraînent la lecture dans les deux sens : du kana au son, et du son au kana.
 • Note-toi après chaque carte. Les kana ratés reviennent en quelques minutes, ceux que tu connais quelques jours plus tard.
 • Choisis exactement les lignes à pratiquer, y compris les sons avec ゛ et ゜.
+• Contre la montre : lis ou remplis tout le tableau des kana en 1, 2, 3 ou 5 minutes et bats ton record.
+• La lecture d'abord : l'écriture de chaque kana s'ouvre dès que tu sais le lire.
 
 LES VERBES, CINQ PAR CINQ
 • 85 verbes courants, de 食べる (manger) à 結婚する (se marier).
@@ -129,6 +135,8 @@ LESEN MIT KARTEN UND QUIZ
 • Karten und Quiz trainieren das Lesen in beide Richtungen: vom Kana zum Laut und vom Laut zum Kana.
 • Bewerte dich nach jeder Karte. Was du nicht wusstest, kommt nach Minuten wieder, was du sicher kannst, erst nach Tagen.
 • Wähle genau die Reihen, die du üben willst, auch die Laute mit ゛ und ゜.
+• Gegen die Uhr: Lies oder fülle die ganze Kana-Tabelle in 1, 2, 3 oder 5 Minuten aus und knack deinen Bestwert.
+• Erst lesen: Das Schreiben wird für jedes Kana frei, sobald du es lesen kannst.
 
 VERBEN, FÜNF AUF EINMAL
 • 85 Alltagsverben, von 食べる (essen) bis 結婚する (heiraten).
@@ -164,6 +172,8 @@ full='''Kakitori (書き取り) का मतलब है याद से ल�
 • कार्ड और क्विज़ दोनों दिशाओं में पढ़ने का अभ्यास कराते हैं: काना से आवाज़, और आवाज़ से काना।
 • हर कार्ड के बाद खुद को अंक दें। जो काना याद नहीं आए, वे कुछ मिनट में लौटते हैं, और जो आते हैं, वे कुछ दिन बाद।
 • ठीक-ठीक चुनें कि किन पंक्तियों का अभ्यास करना है, ゛ और ゜ वाली आवाज़ों समेत।
+• घड़ी से मुकाबला: पूरा काना चार्ट 1, 2, 3 या 5 मिनट में पढ़ें या भरें, और अपना रिकॉर्ड तोड़ें।
+• पहले पढ़ना: हर काना का लिखने का अभ्यास तब खुलता है जब आप उसे पढ़ पाते हैं।
 
 क्रियाएँ, एक बार में पाँच
 • रोज़ की 85 क्रियाएँ, 食べる (खाना) से लेकर 結婚する (शादी करना) तक।
@@ -199,6 +209,8 @@ full='''Kakitori（書き取り）的意思是“默写”：日本学生学习�
 • 卡片和测验双向练习认读：从假名到读音，也从读音到假名。
 • 每张卡片之后给自己打分。没记住的几分钟后再出现，已经掌握的几天后才出现。
 • 自由选择要练的行，包括带 ゛ 和 ゜ 的音。
+• 限时挑战：在 1、2、3 或 5 分钟内认读或填满整张五十音表，刷新你的最佳成绩。
+• 先认读后书写：每个假名会认读后，才开放书写练习。
 
 动词，每次 5 个
 • 85 个常用动词，从 食べる（吃）到 結婚する（结婚）。
@@ -234,6 +246,8 @@ full='''Kakitori（書き取り）的意思是「默寫」：日本學生學習�
 • 卡片和測驗雙向練習認讀：從假名到讀音，也從讀音到假名。
 • 每張卡片之後幫自己評分。沒記住的幾分鐘後再出現，已經熟悉的幾天後才出現。
 • 自由選擇要練的行，包括帶 ゛ 和 ゜ 的音。
+• 限時挑戰：在 1、2、3 或 5 分鐘內認讀或填滿整張五十音表，刷新你的最佳成績。
+• 先認讀後書寫：每個假名會認讀後，才開放書寫練習。
 
 動詞，每次 5 個
 • 85 個常用動詞，從 食べる（吃）到 結婚する（結婚）。
