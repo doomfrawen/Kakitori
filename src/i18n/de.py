@@ -228,6 +228,7 @@ UI = {
  'chart.basic': 'Grundzeichen ({n})',
  'chart.all': 'Komplett ({n})',
  'chart.time': 'Zeitlimit',
+ 'chart.order': 'Reihenfolge', 'chart.shuffled': 'Gemischt', 'chart.inorder': 'Tabellenordnung', 'chart.shufflenote': 'Gemischt blendet Reihen und Spalten aus, damit du jedes Kana wirklich lesen musst.',
  'chart.best': 'Bestwert: {ok} von {total} in {time}.',
  'chart.nobest': 'Noch kein Bestwert.',
  'chart.start': 'Start',

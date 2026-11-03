@@ -228,6 +228,7 @@ UI = {
  'chart.basic': 'मूल ({n})',
  'chart.all': 'पूरा ({n})',
  'chart.time': 'समय सीमा',
+ 'chart.order': 'क्रम', 'chart.shuffled': 'मिला-जुला', 'chart.inorder': 'चार्ट का क्रम', 'chart.shufflenote': '"मिला-जुला" में पंक्तियाँ और कॉलम नहीं दिखते, इसलिए हर काना सच में पढ़ना पड़ता है।',
  'chart.best': 'सबसे अच्छा: {time} में {total} में से {ok}।',
  'chart.nobest': 'अभी कोई रिकॉर्ड नहीं।',
  'chart.start': 'शुरू करें',

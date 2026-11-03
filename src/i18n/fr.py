@@ -229,6 +229,7 @@ UI = {
  'chart.basic': 'De base ({n})',
  'chart.all': 'Complet ({n})',
  'chart.time': 'Durée',
+ 'chart.order': 'Ordre', 'chart.shuffled': 'Mélangé', 'chart.inorder': 'Ordre du tableau', 'chart.shufflenote': 'Mélangé cache les lignes et les colonnes : il faut vraiment lire chaque kana.',
  'chart.best': 'Record : {ok} sur {total} en {time}.',
  'chart.nobest': 'Pas encore de record.',
  'chart.start': 'Commencer',

@@ -51,6 +51,7 @@ UI = {
  'chart.fillnote': 'Each empty box shows a sound. Tap the kana that belongs there.',
  'chart.basic': 'Basic ({n})', 'chart.all': 'Full ({n})',
  'chart.time': 'Time limit',
+ 'chart.order': 'Order', 'chart.shuffled': 'Shuffled', 'chart.inorder': 'Chart order', 'chart.shufflenote': 'Shuffled hides the rows and columns, so you have to read every kana.',
  'chart.best': 'Best: {ok} of {total} in {time}.', 'chart.nobest': 'No best score yet.',
  'chart.start': 'Start', 'chart.stop': 'Stop', 'chart.skip': 'Skip',
  'chart.ph': 'Type the romaji', 'chart.left': 'Time left', 'chart.count': '{done} of {total}',

@@ -223,6 +223,7 @@ UI = {
  'chart.basic': '基本（{n}）',
  'chart.all': '完整（{n}）',
  'chart.time': '时间限制',
+ 'chart.order': '顺序', 'chart.shuffled': '打乱', 'chart.inorder': '五十音顺序', 'chart.shufflenote': '打乱后不显示行和列，必须真正认出每个假名。',
  'chart.best': '最佳成绩：{time} 内答对 {ok} / {total}。',
  'chart.nobest': '还没有最佳成绩。',
  'chart.start': '开始',

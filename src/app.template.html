@@ -94,6 +94,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .ch-choices .choice{min-height:56px;font-size:28px;padding:4px}
 .ch-choices .choice.right{background:var(--good-soft);border-color:var(--good)}
 .cgrid{display:grid;grid-template-columns:20px repeat(5,1fr);gap:5px;margin:12px 0 4px;max-width:420px}
+.cgrid.plain{grid-template-columns:repeat(5,1fr)}
 .cgrid .hd{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-3);font-family:var(--ui);min-height:16px}
 .cc{aspect-ratio:1/1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);scroll-margin-top:calc(var(--hdr,56px) + var(--chbar,140px) + 8px);scroll-margin-bottom:96px}
 .cc .kg{font-size:22px;line-height:1.1}
@@ -689,7 +690,7 @@ const LS='renshu-v1';
 function freshState(){
   return {v:1, t:0, srs:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
     set:{tab:'kana', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
-      readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3'}};
+      readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3', corder:'shuffle'}};
 }
 function migrate(o){
   const f=freshState(); if(!o||typeof o!=='object') return f;
@@ -1339,7 +1340,7 @@ function chartBuild(sc, set){
   return {cells, heads};
 }
 function chCount(set){ return chartBuild('h', set).cells.length; }
-function chKey(){ return S.set.cscript+S.set.ctype+S.set.cset+S.set.cmin; }
+function chKey(){ return S.set.cscript+S.set.ctype+S.set.cset+S.set.cmin+(S.set.corder==='chart'?'':'s'); }
 function chBetter(a, b){ return !!a && (!b || a.ok>b.ok || (a.ok===b.ok && a.ms<b.ms)); }
 function fmtClock(ms, up){ const s=Math.max(0, up?Math.ceil(ms/1000):Math.round(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function chElapsed(){ return K.used + (K.paused?0:Date.now()-K.since); }
@@ -1350,7 +1351,12 @@ function chartStart(){
   const {cells, heads}=chartBuild(S.set.cscript, S.set.cset);
   cells.forEach(c=>{ c.st=''; });
   const idx=cells.map((_,i)=>i);
-  Object.assign(K, {run:true, result:null, type:S.set.ctype, cells, heads, order:S.set.ctype==='fill'?shuffle(idx):idx,
+  // Shuffled: the kana sit in random boxes with no row or column labels, so position gives nothing away.
+  const shuf=S.set.corder!=='chart';
+  let order;
+  if(shuf){ order=shuffle(idx); order.forEach((ci,pos)=>{ cells[ci].sr=Math.floor(pos/5); cells[ci].sc=pos%5; }); }
+  else { cells.forEach(c=>{ c.sr=c.row; c.sc=c.col; }); order=S.set.ctype==='fill'?shuffle(idx):idx; }
+  Object.assign(K, {run:true, result:null, type:S.set.ctype, shuf, cells, heads, order,
     limit:(+S.set.cmin||3)*60000, used:0, since:Date.now(), paused:false, lock:false});
   K.cur=K.order[0];
   if(K.type==='fill') K.choices=chartChoices();
@@ -1409,8 +1415,13 @@ function chartFinish(why){
 
 function chartGridHTML(){
   const read=K.type==='read', live=K.run;
-  let h='<span class="hd"></span>'+['a','i','u','e','o'].map(v=>`<span class="hd">${v}</span>`).join('');
-  K.heads.forEach((hd,ri)=>{ h+=`<span class="hd" style="grid-row:${ri+2}">${hd}</span>`; });
+  // While a shuffled run is on, boxes go where they were dealt; results always show the real chart.
+  const plain=live && K.shuf;
+  let h='';
+  if(!plain){
+    h='<span class="hd"></span>'+['a','i','u','e','o'].map(v=>`<span class="hd">${v}</span>`).join('');
+    K.heads.forEach((hd,ri)=>{ h+=`<span class="hd" style="grid-row:${ri+2}">${hd}</span>`; });
+  }
   K.cells.forEach((c,i)=>{
     const cur=live && i===K.cur;
     let inner, label;
@@ -1418,7 +1429,8 @@ function chartGridHTML(){
     else if(read){ inner=`<span class="kg" lang="ja">${c.ch}</span>${c.st?`<span class="kr">${c.r}</span>`:''}`; label=c.st?c.ch+' '+c.r:c.ch; }
     else { inner=c.st?`<span class="kg" lang="ja">${c.ch}</span>`:(cur?`<span class="kr big">${c.r}</span>`:''); label=c.st?c.ch+' '+c.r:c.r; }
     const cls='cc'+(c.st?' '+c.st:(live?'':' miss'))+(cur?' cur':'');
-    h+=`<button class="${cls}" data-act="chcell" data-i="${i}" style="grid-row:${c.row+2};grid-column:${c.col+2}" aria-label="${esc(label)}"${cur?' aria-current="true"':''}>${inner}</button>`;
+    const pos = plain ? `grid-row:${c.sr+1};grid-column:${c.sc+1}` : `grid-row:${c.row+2};grid-column:${c.col+2}`;
+    h+=`<button class="${cls}" data-act="chcell" data-i="${i}" style="${pos}" aria-label="${esc(label)}"${cur?' aria-current="true"':''}>${inner}</button>`;
   });
   return h;
 }
@@ -1452,7 +1464,7 @@ function renderChart(stage){
           ? `<div class="ch-inrow"><input id="ch-in" class="ch-input" data-inp="chin" type="text" inputmode="email" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${esc(t('chart.ph'))}" aria-label="${esc(t('chart.ph'))}"><button class="btn small" data-act="chskip">${esc(t('chart.skip'))}</button></div>`
           : `<div class="choices ch-choices" id="ch-choices">${chartChoicesHTML()}</div>`}
       </div>
-      <div class="cgrid" id="ch-grid">${chartGridHTML()}</div>`;
+      <div class="cgrid${K.shuf?' plain':''}" id="ch-grid">${chartGridHTML()}</div>`;
     chartSizes();
     if(read){
       const inp=$('#ch-in');
@@ -1489,6 +1501,8 @@ function renderChart(stage){
       <p class="note">${esc(t(S.set.ctype==='fill'?'chart.fillnote':'chart.readnote'))}</p>
       <div class="bar">${seg('cscript',[['h',t('script.h')],['k',t('script.k')]],S.set.cscript,'small')}</div>
       <div class="bar">${seg('cset',sizes,S.set.cset,'small')}</div>
+      <div class="ch-limit"><span>${esc(t('chart.order'))}</span>${seg('corder',[['shuffle',t('chart.shuffled')],['chart',t('chart.inorder')]],S.set.corder||'shuffle','small')}</div>
+      ${S.set.corder!=='chart'?`<p class="note">${esc(t('chart.shufflenote'))}</p>`:''}
       <div class="ch-limit"><span>${esc(t('chart.time'))}</span>${seg('cmin',CH_MINS.map(m=>[m,tn('iv.min',+m)]),String(S.set.cmin),'small')}</div>
       <p class="note">${esc(rec?t('chart.best',{ok:rec.ok, total:rec.total, time:fmtClock(rec.ms)}):t('chart.nobest'))}</p>
       <button class="btn primary wide" data-act="chstart">${esc(t('chart.start'))}</button>
@@ -1839,7 +1853,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='1.9';
+  const ver='1.9.1';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
