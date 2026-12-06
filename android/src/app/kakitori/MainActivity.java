@@ -28,9 +28,13 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int REQ_NOTIFY = 7;
+    private static final int REQ_STUDY_PACK = 8;
+    private static final int MAX_STUDY_BYTES = 300_000;
     private WebView web;
     private LinearLayout root;
     private View topBar, bottomBar;
@@ -49,7 +53,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/1.9.1");
+        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/1.10.0");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -148,7 +152,51 @@ public class MainActivity extends Activity {
     }
 
     /** Calls the page makes into the app: theme bars and the daily reminder. */
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != REQ_STUDY_PACK || result != RESULT_OK || data == null || data.getData() == null) return;
+        final Uri uri = data.getData();
+        new Thread(() -> {
+            String pack;
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                if (input == null) throw new IllegalArgumentException("Missing file");
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                for (int n; (n = input.read(buffer)) != -1;) {
+                    if (output.size() + n > MAX_STUDY_BYTES) throw new IllegalArgumentException("Large file");
+                    output.write(buffer, 0, n);
+                }
+                pack = new String(output.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception ignored) {
+                pack = "";
+            }
+            final String quoted = JSONObject.quote(pack)
+                    .replace(String.valueOf((char) 0x2028), "\\u2028")
+                    .replace(String.valueOf((char) 0x2029), "\\u2029");
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    web.evaluateJavascript("if(window.kakitoriImportStudyPack) window.kakitoriImportStudyPack(" + quoted + ")", null);
+                }
+            });
+        }, "Kakitori study pack").start();
+    }
+
     public class Bridge {
+        @JavascriptInterface
+        public void chooseStudyPack() {
+            runOnUiThread(() -> {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("*/*");
+                try {
+                    startActivityForResult(pick, REQ_STUDY_PACK);
+                } catch (Exception ignored) {
+                    web.evaluateJavascript("if(window.kakitoriImportStudyPack) window.kakitoriImportStudyPack('')", null);
+                }
+            });
+        }
+
         @JavascriptInterface
         public String reminderState() {
             SharedPreferences p = Reminders.prefs(MainActivity.this);
