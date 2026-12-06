@@ -62,7 +62,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .brand-jp{font-size:22px;font-weight:600}
 .brand-en{font-size:14px;color:var(--ink-2)}
 .today{font-size:13px;color:var(--ink-2);text-align:right}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs button{border:0;background:none;padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--ink-3);min-height:58px;position:relative}
 .tab-glyph{font-size:19px;line-height:1.35}
 .tabs button[aria-current="page"]{color:var(--ai)}
@@ -404,6 +404,7 @@ details.rules .scroll-x{margin:0 -14px;padding:0 14px}
 <nav class="tabs" aria-label="Sections" data-i18n-aria="nav.sections">
   <button data-tab="kana"><span class="tab-glyph" lang="ja" aria-hidden="true">かな</span><span data-i18n="tab.kana">Kana</span></button>
   <button data-tab="verbs"><span class="tab-glyph" lang="ja" aria-hidden="true">動詞</span><span data-i18n="tab.verbs">Verbs</span></button>
+  <button data-tab="foundations"><span class="tab-glyph" lang="ja" aria-hidden="true">基礎</span><span>Basics</span></button>
   <button data-tab="progress"><span class="tab-glyph" lang="ja" aria-hidden="true">記録</span><span data-i18n="tab.progress">Progress</span></button>
 </nav>
 <div id="sheet-root"></div>
@@ -715,7 +716,7 @@ function nativeStudyPush(){
 }
 let S = migrate(readLocal());
 applyLang();
-if(!['kana','verbs','progress'].includes(S.set.tab)) S.set.tab='kana';
+if(!['kana','verbs','foundations','progress'].includes(S.set.tab)) S.set.tab='kana';
 let remoteRef=null, rTimer=null, rWriting=false, rDirty=false, synced=false;
 function save(){ S.t=Date.now(); writeLocal(); queueRemote(); gsQueue(G.kind==='github'?10000:5000); }
 function queueRemote(){ if(!remoteRef) return; clearTimeout(rTimer); rTimer=setTimeout(flushRemote, 2500); }
@@ -1010,6 +1011,117 @@ function seg(name, opts, cur, cls=''){
   return `<div class="seg ${cls}" role="group">${opts.map(([val,label])=>`<button data-act="set" data-k="${name}" data-v="${val}" aria-pressed="${val===cur}">${label}</button>`).join('')}</div>`;
 }
 
+/* General-purpose cards only. The optional personal pack is local-only, never synced. */
+const FOUNDATION_CARDS = [{"id":"kp-01","deck":"Katakana pairs & words","prompt":"シ or ツ: which is shi?","answer":"シ","kana":"シ","romaji":"shi","note":"The two small marks sit more horizontally. In ツ they sit more vertically.","mode":"read"},{"id":"kp-02","deck":"Katakana pairs & words","prompt":"ソ or ン: which is n?","answer":"ン","kana":"ン","romaji":"n","note":"Compare the shallow direction of the small mark with ソ. Then read パン.","mode":"read"},{"id":"kp-03","deck":"Katakana pairs & words","prompt":"ク or ケ: which is ke?","answer":"ケ","kana":"ケ","romaji":"ke","note":"Look for ケ’s longer crossbar extending to the right.","mode":"read"},{"id":"kp-04","deck":"Katakana pairs & words","prompt":"ワ or ウ: which is u?","answer":"ウ","kana":"ウ","romaji":"u","note":"ウ has a short mark on top; ワ doesn't.","mode":"read"},{"id":"kp-05","deck":"Katakana pairs & words","prompt":"ス or ヌ: which is nu?","answer":"ヌ","kana":"ヌ","romaji":"nu","note":"Look for the crossing in ヌ; compare with the final stroke of ス.","mode":"read"},{"id":"kp-06","deck":"Katakana pairs & words","prompt":"コ or ユ: which is yu?","answer":"ユ","kana":"ユ","romaji":"yu","note":"The bottom line of ユ extends to both sides of the upper corner.","mode":"read"},{"id":"kp-07","deck":"Katakana pairs & words","prompt":"コーヒー","answer":"Coffee","kana":"コーヒー","romaji":"kōhī","note":"ー holds the preceding vowel longer. Two long vowels here.","mode":"read"},{"id":"kp-08","deck":"Katakana pairs & words","prompt":"チケット","answer":"Ticket","kana":"チケット","romaji":"chiketto","note":"Small ッ means a brief pause before the doubled consonant.","mode":"read"},{"id":"kp-09","deck":"Katakana pairs & words","prompt":"カメラ","answer":"Camera","kana":"カメラ","romaji":"kamera","note":"","mode":"read"},{"id":"kp-10","deck":"Katakana pairs & words","prompt":"テレビ","answer":"TV","kana":"テレビ","romaji":"terebi","note":"","mode":"read"},{"id":"kp-11","deck":"Katakana pairs & words","prompt":"タクシー","answer":"Taxi","kana":"タクシー","romaji":"takushī","note":"","mode":"read"},{"id":"kp-12","deck":"Katakana pairs & words","prompt":"ラーメン","answer":"Ramen","kana":"ラーメン","romaji":"rāmen","note":"Find the ン at the end.","mode":"read"},{"id":"kp-13","deck":"Katakana pairs & words","prompt":"コンビニ","answer":"Convenience store","kana":"コンビニ","romaji":"konbini","note":"","mode":"read"},{"id":"kp-14","deck":"Katakana pairs & words","prompt":"カタカナ","answer":"Katakana","kana":"カタカナ","romaji":"katakana","note":"","mode":"read"},{"id":"kp-15","deck":"Katakana pairs & words","prompt":"シャツ","answer":"Shirt","kana":"シャツ","romaji":"shatsu","note":"Small ャ combines with シ to make sha.","mode":"read"},{"id":"kp-16","deck":"Katakana pairs & words","prompt":"ギター","answer":"Guitar","kana":"ギター","romaji":"gitā","note":"ギ is キ with two marks.","mode":"read"},{"id":"kp-17","deck":"Katakana pairs & words","prompt":"パーティー","answer":"Party","kana":"パーティー","romaji":"pātī","note":"パ is ハ with a small circle. ティ together is ti.","mode":"read"},{"id":"kp-18","deck":"Katakana pairs & words","prompt":"パン","answer":"Bread","kana":"パン","romaji":"pan","note":"","mode":"read"},{"id":"kp-19","deck":"Katakana pairs & words","prompt":"チーズケーキ","answer":"Cheesecake","kana":"チーズケーキ","romaji":"chīzukēki","note":"","mode":"read"},{"id":"kp-20","deck":"Katakana pairs & words","prompt":"オレンジジュース","answer":"Orange juice","kana":"オレンジジュース","romaji":"orenji jūsu","note":"Small ュ makes ジュ (ju).","mode":"read"},{"id":"kp-21","deck":"Katakana pairs & words","prompt":"ミルク","answer":"Milk","kana":"ミルク","romaji":"miruku","note":"","mode":"read"},{"id":"hp-01","deck":"Hiragana pairs & words","prompt":"ぬ or め: which is nu?","answer":"ぬ","kana":"ぬ","romaji":"nu","note":"ぬ has the extra loop at the end.","mode":"read"},{"id":"hp-02","deck":"Hiragana pairs & words","prompt":"れ or ね: which is ne?","answer":"ね","kana":"ね","romaji":"ne","note":"Look for the loop at the end of ね.","mode":"read"},{"id":"hp-03","deck":"Hiragana pairs & words","prompt":"る or ろ: which is ru?","answer":"る","kana":"る","romaji":"ru","note":"る ends with a loop; ろ doesn't.","mode":"read"},{"id":"hp-04","deck":"Hiragana pairs & words","prompt":"さ or き: which is ki?","answer":"き","kana":"き","romaji":"ki","note":"き has two short cross strokes; さ has one. Handwriting and fonts can differ.","mode":"read"},{"id":"hp-05","deck":"Hiragana pairs & words","prompt":"は or ほ: which is ho?","answer":"ほ","kana":"ほ","romaji":"ho","note":"ほ has two crossbars on the right. は also reads wa when it is the topic particle.","mode":"read"},{"id":"hp-06","deck":"Hiragana pairs & words","prompt":"きょう","answer":"Today","kana":"きょう","romaji":"kyō","note":"Small ょ combines with き.","mode":"read"},{"id":"hp-07","deck":"Hiragana pairs & words","prompt":"きって","answer":"Postage stamp","kana":"きって","romaji":"kitte","note":"Small っ makes a short pause.","mode":"read"},{"id":"hp-08","deck":"Hiragana pairs & words","prompt":"がっこう","answer":"School","kana":"がっこう","romaji":"gakkō","note":"Read が, small っ, こう.","mode":"read"},{"id":"hp-09","deck":"Hiragana pairs & words","prompt":"ねこ","answer":"Cat","kana":"ねこ","romaji":"neko","note":"","mode":"read"},{"id":"hp-10","deck":"Hiragana pairs & words","prompt":"ほん","answer":"Book","kana":"ほん","romaji":"hon","note":"","mode":"read"},{"id":"ev-01","deck":"Everyday verbs","prompt":"To eat (polite)","answer":"食べます","kana":"たべます","romaji":"tabemasu","note":"Dictionary: たべる (taberu).","mode":"say"},{"id":"ev-02","deck":"Everyday verbs","prompt":"To drink (polite)","answer":"飲みます","kana":"のみます","romaji":"nomimasu","note":"Dictionary: のむ (nomu).","mode":"say"},{"id":"ev-03","deck":"Everyday verbs","prompt":"To go (polite)","answer":"行きます","kana":"いきます","romaji":"ikimasu","note":"Dictionary: いく (iku).","mode":"say"},{"id":"ev-04","deck":"Everyday verbs","prompt":"To come (polite)","answer":"来ます","kana":"きます","romaji":"kimasu","note":"Dictionary: くる (kuru).","mode":"say"},{"id":"ev-05","deck":"Everyday verbs","prompt":"To go home / return (polite)","answer":"帰ります","kana":"かえります","romaji":"kaerimasu","note":"Dictionary: かえる (kaeru); here a う-verb.","mode":"say"},{"id":"ev-06","deck":"Everyday verbs","prompt":"To see / watch (polite)","answer":"見ます","kana":"みます","romaji":"mimasu","note":"Dictionary: みる (miru).","mode":"say"},{"id":"ev-07","deck":"Everyday verbs","prompt":"To read (polite)","answer":"読みます","kana":"よみます","romaji":"yomimasu","note":"Dictionary: よむ (yomu).","mode":"say"},{"id":"ev-08","deck":"Everyday verbs","prompt":"To write (polite)","answer":"書きます","kana":"かきます","romaji":"kakimasu","note":"Dictionary: かく (kaku).","mode":"say"},{"id":"ev-09","deck":"Everyday verbs","prompt":"To listen / ask (polite)","answer":"聞きます","kana":"ききます","romaji":"kikimasu","note":"Dictionary: きく (kiku).","mode":"say"},{"id":"ev-10","deck":"Everyday verbs","prompt":"To speak (polite)","answer":"話します","kana":"はなします","romaji":"hanashimasu","note":"Dictionary: はなす (hanasu).","mode":"say"},{"id":"ev-11","deck":"Everyday verbs","prompt":"To buy (polite)","answer":"買います","kana":"かいます","romaji":"kaimasu","note":"Dictionary: かう (kau).","mode":"say"},{"id":"ev-12","deck":"Everyday verbs","prompt":"To do (polite)","answer":"します","kana":"します","romaji":"shimasu","note":"Dictionary: する (suru).","mode":"say"},{"id":"ev-13","deck":"Everyday verbs","prompt":"To study (polite)","answer":"勉強します","kana":"べんきょうします","romaji":"benkyō shimasu","note":"","mode":"say"},{"id":"ev-14","deck":"Everyday verbs","prompt":"To sleep / go to bed (polite)","answer":"寝ます","kana":"ねます","romaji":"nemasu","note":"Dictionary: ねる (neru).","mode":"say"},{"id":"ev-15","deck":"Everyday verbs","prompt":"To get up (polite)","answer":"起きます","kana":"おきます","romaji":"okimasu","note":"Dictionary: おきる (okiru).","mode":"say"},{"id":"ev-16","deck":"Everyday verbs","prompt":"To meet (polite)","answer":"会います","kana":"あいます","romaji":"aimasu","note":"Dictionary: あう (au).","mode":"say"},{"id":"ev-17","deck":"Everyday verbs","prompt":"To make (polite)","answer":"作ります","kana":"つくります","romaji":"tsukurimasu","note":"Dictionary: つくる (tsukuru). Try tsu · ku · ru slowly.","mode":"say"},{"id":"ev-18","deck":"Everyday verbs","prompt":"To work (polite)","answer":"働きます","kana":"はたらきます","romaji":"hatarakimasu","note":"","mode":"say"},{"id":"ev-19","deck":"Everyday verbs","prompt":"To take a photo (polite)","answer":"写真を撮ります","kana":"しゃしんをとります","romaji":"shashin o torimasu","note":"","mode":"say"},{"id":"ev-20","deck":"Everyday verbs","prompt":"To exist / be (person or animal, polite)","answer":"います","kana":"います","romaji":"imasu","note":"Use あります for an object or an event instead.","mode":"say"},{"id":"ev-21","deck":"Everyday verbs","prompt":"To exist / be (object or event, polite)","answer":"あります","kana":"あります","romaji":"arimasu","note":"Use います for people or animals.","mode":"say"},{"id":"cl-01","deck":"Colors","prompt":"Red","answer":"赤","kana":"あか","romaji":"aka","note":"A red car: あかい くるま.","mode":"say"},{"id":"cl-02","deck":"Colors","prompt":"Blue","answer":"青","kana":"あお","romaji":"ao","note":"A blue bag: あおい かばん.","mode":"say"},{"id":"cl-03","deck":"Colors","prompt":"Yellow","answer":"黄色","kana":"きいろ","romaji":"kiiro","note":"A yellow shirt: きいろい シャツ.","mode":"say"},{"id":"cl-04","deck":"Colors","prompt":"White","answer":"白","kana":"しろ","romaji":"shiro","note":"A white cat: しろい ねこ.","mode":"say"},{"id":"cl-05","deck":"Colors","prompt":"Black","answer":"黒","kana":"くろ","romaji":"kuro","note":"Black shoes: くろい くつ.","mode":"say"},{"id":"cl-06","deck":"Colors","prompt":"Green","answer":"緑","kana":"みどり","romaji":"midori","note":"A green bag: みどりの かばん.","mode":"say"},{"id":"cl-07","deck":"Colors","prompt":"Brown","answer":"茶色","kana":"ちゃいろ","romaji":"chairo","note":"Brown shoes: ちゃいろの くつ or ちゃいろい くつ.","mode":"say"},{"id":"cl-08","deck":"Colors","prompt":"Purple","answer":"紫","kana":"むらさき","romaji":"murasaki","note":"A purple shirt: むらさきの シャツ.","mode":"say"},{"id":"cl-09","deck":"Colors","prompt":"Pink","answer":"ピンク","kana":"ピンク","romaji":"pinku","note":"A pink shirt: ピンクの シャツ.","mode":"say"},{"id":"cl-10","deck":"Colors","prompt":"Orange","answer":"オレンジ","kana":"オレンジ","romaji":"orenji","note":"An orange bag: オレンジの かばん.","mode":"say"},{"id":"cl-11","deck":"Colors","prompt":"Gray","answer":"灰色","kana":"はいいろ","romaji":"haiiro","note":"A gray cat: はいいろの ねこ.","mode":"say"},{"id":"cl-12","deck":"Colors","prompt":"A blue car","answer":"青い車","kana":"あおいくるま","romaji":"aoi kuruma","note":"","mode":"say"},{"id":"cl-14","deck":"Colors","prompt":"A green bag","answer":"緑のかばん","kana":"みどりのかばん","romaji":"midori no kaban","note":"","mode":"say"},{"id":"wd-01","deck":"Weekdays","prompt":"Monday","answer":"月曜日","kana":"げつようび","romaji":"getsuyōbi","note":"げつ + ようび","mode":"say"},{"id":"wd-02","deck":"Weekdays","prompt":"Tuesday","answer":"火曜日","kana":"かようび","romaji":"kayōbi","note":"か + ようび","mode":"say"},{"id":"wd-03","deck":"Weekdays","prompt":"Wednesday","answer":"水曜日","kana":"すいようび","romaji":"suiyōbi","note":"すい + ようび","mode":"say"},{"id":"wd-04","deck":"Weekdays","prompt":"Thursday","answer":"木曜日","kana":"もくようび","romaji":"mokuyōbi","note":"もく + ようび","mode":"say"},{"id":"wd-05","deck":"Weekdays","prompt":"Friday","answer":"金曜日","kana":"きんようび","romaji":"kinyōbi","note":"きん + ようび","mode":"say"},{"id":"wd-06","deck":"Weekdays","prompt":"Saturday","answer":"土曜日","kana":"どようび","romaji":"doyōbi","note":"ど + ようび","mode":"say"},{"id":"wd-07","deck":"Weekdays","prompt":"Sunday","answer":"日曜日","kana":"にちようび","romaji":"nichiyōbi","note":"にち + ようび","mode":"say"},{"id":"mo-01","deck":"Months","prompt":"January","answer":"1月","kana":"いちがつ","romaji":"ichigatsu","note":"","mode":"say"},{"id":"mo-02","deck":"Months","prompt":"February","answer":"2月","kana":"にがつ","romaji":"nigatsu","note":"","mode":"say"},{"id":"mo-03","deck":"Months","prompt":"March","answer":"3月","kana":"さんがつ","romaji":"sangatsu","note":"","mode":"say"},{"id":"mo-04","deck":"Months","prompt":"April","answer":"4月","kana":"しがつ","romaji":"shigatsu","note":"Watch this reading.","mode":"say"},{"id":"mo-05","deck":"Months","prompt":"May","answer":"5月","kana":"ごがつ","romaji":"gogatsu","note":"","mode":"say"},{"id":"mo-06","deck":"Months","prompt":"June","answer":"6月","kana":"ろくがつ","romaji":"rokugatsu","note":"","mode":"say"},{"id":"mo-07","deck":"Months","prompt":"July","answer":"7月","kana":"しちがつ","romaji":"shichigatsu","note":"Watch this reading.","mode":"say"},{"id":"mo-08","deck":"Months","prompt":"August","answer":"8月","kana":"はちがつ","romaji":"hachigatsu","note":"","mode":"say"},{"id":"mo-09","deck":"Months","prompt":"September","answer":"9月","kana":"くがつ","romaji":"kugatsu","note":"Watch this reading.","mode":"say"},{"id":"mo-10","deck":"Months","prompt":"October","answer":"10月","kana":"じゅうがつ","romaji":"jūgatsu","note":"","mode":"say"},{"id":"mo-11","deck":"Months","prompt":"November","answer":"11月","kana":"じゅういちがつ","romaji":"jūichigatsu","note":"","mode":"say"},{"id":"mo-12","deck":"Months","prompt":"December","answer":"12月","kana":"じゅうにがつ","romaji":"jūnigatsu","note":"","mode":"say"},{"id":"dm-01","deck":"Days of the month","prompt":"Day 1 of the month","answer":"1日","kana":"ついたち","romaji":"tsuitachi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-02","deck":"Days of the month","prompt":"Day 2 of the month","answer":"2日","kana":"ふつか","romaji":"futsuka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-03","deck":"Days of the month","prompt":"Day 3 of the month","answer":"3日","kana":"みっか","romaji":"mikka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-04","deck":"Days of the month","prompt":"Day 4 of the month","answer":"4日","kana":"よっか","romaji":"yokka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-05","deck":"Days of the month","prompt":"Day 5 of the month","answer":"5日","kana":"いつか","romaji":"itsuka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-06","deck":"Days of the month","prompt":"Day 6 of the month","answer":"6日","kana":"むいか","romaji":"muika","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-07","deck":"Days of the month","prompt":"Day 7 of the month","answer":"7日","kana":"なのか","romaji":"nanoka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-08","deck":"Days of the month","prompt":"Day 8 of the month","answer":"8日","kana":"ようか","romaji":"yōka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-09","deck":"Days of the month","prompt":"Day 9 of the month","answer":"9日","kana":"ここのか","romaji":"kokonoka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-10","deck":"Days of the month","prompt":"Day 10 of the month","answer":"10日","kana":"とおか","romaji":"tōka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-11","deck":"Days of the month","prompt":"Day 11 of the month","answer":"11日","kana":"じゅういちにち","romaji":"jūichinichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-12","deck":"Days of the month","prompt":"Day 12 of the month","answer":"12日","kana":"じゅうににち","romaji":"jūninichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-13","deck":"Days of the month","prompt":"Day 13 of the month","answer":"13日","kana":"じゅうさんにち","romaji":"jūsannichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-14","deck":"Days of the month","prompt":"Day 14 of the month","answer":"14日","kana":"じゅうよっか","romaji":"jūyokka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-15","deck":"Days of the month","prompt":"Day 15 of the month","answer":"15日","kana":"じゅうごにち","romaji":"jūgonichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-16","deck":"Days of the month","prompt":"Day 16 of the month","answer":"16日","kana":"じゅうろくにち","romaji":"jūrokunichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-17","deck":"Days of the month","prompt":"Day 17 of the month","answer":"17日","kana":"じゅうしちにち","romaji":"jūshichinichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-18","deck":"Days of the month","prompt":"Day 18 of the month","answer":"18日","kana":"じゅうはちにち","romaji":"jūhachinichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-19","deck":"Days of the month","prompt":"Day 19 of the month","answer":"19日","kana":"じゅうくにち","romaji":"jūkunichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-20","deck":"Days of the month","prompt":"Day 20 of the month","answer":"20日","kana":"はつか","romaji":"hatsuka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-21","deck":"Days of the month","prompt":"Day 21 of the month","answer":"21日","kana":"にじゅういちにち","romaji":"nijūichinichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-22","deck":"Days of the month","prompt":"Day 22 of the month","answer":"22日","kana":"にじゅうににち","romaji":"nijūninichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-23","deck":"Days of the month","prompt":"Day 23 of the month","answer":"23日","kana":"にじゅうさんにち","romaji":"nijūsannichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-24","deck":"Days of the month","prompt":"Day 24 of the month","answer":"24日","kana":"にじゅうよっか","romaji":"nijūyokka","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-25","deck":"Days of the month","prompt":"Day 25 of the month","answer":"25日","kana":"にじゅうごにち","romaji":"nijūgonichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-26","deck":"Days of the month","prompt":"Day 26 of the month","answer":"26日","kana":"にじゅうろくにち","romaji":"nijūrokunichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-27","deck":"Days of the month","prompt":"Day 27 of the month","answer":"27日","kana":"にじゅうしちにち","romaji":"nijūshichinichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-28","deck":"Days of the month","prompt":"Day 28 of the month","answer":"28日","kana":"にじゅうはちにち","romaji":"nijūhachinichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-29","deck":"Days of the month","prompt":"Day 29 of the month","answer":"29日","kana":"にじゅうくにち","romaji":"nijūkunichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-30","deck":"Days of the month","prompt":"Day 30 of the month","answer":"30日","kana":"さんじゅうにち","romaji":"sanjūnichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"dm-31","deck":"Days of the month","prompt":"Day 31 of the month","answer":"31日","kana":"さんじゅういちにち","romaji":"sanjūichinichi","note":"Calendar reading, not an item counter.","mode":"say"},{"id":"cp-01","deck":"Calendar phrases","prompt":"What day of the week is it today?","answer":"今日は何曜日ですか。","kana":"きょうはなんようびですか。","romaji":"Kyō wa nan'yōbi desu ka.","note":"","mode":"say"},{"id":"cp-02","deck":"Calendar phrases","prompt":"Today is Saturday.","answer":"今日は土曜日です。","kana":"きょうはどようびです。","romaji":"Kyō wa doyōbi desu.","note":"","mode":"say"},{"id":"cp-03","deck":"Calendar phrases","prompt":"What's today's date?","answer":"今日は何月何日ですか。","kana":"きょうはなんがつなんにちですか。","romaji":"Kyō wa nangatsu nannichi desu ka.","note":"","mode":"say"},{"id":"cp-04","deck":"Calendar phrases","prompt":"April 14","answer":"四月十四日","kana":"しがつじゅうよっか","romaji":"shigatsu jūyokka","note":"","mode":"say"},{"id":"cp-05","deck":"Calendar phrases","prompt":"July 7","answer":"七月七日","kana":"しちがつなのか","romaji":"shichigatsu nanoka","note":"","mode":"say"},{"id":"cp-06","deck":"Calendar phrases","prompt":"September 20","answer":"九月二十日","kana":"くがつはつか","romaji":"kugatsu hatsuka","note":"","mode":"say"},{"id":"cp-07","deck":"Calendar phrases","prompt":"Today / tomorrow / yesterday","answer":"今日／明日／昨日","kana":"きょう／あした／きのう","romaji":"kyō / ashita / kinō","note":"","mode":"say"}];
+const FOUNDATION_PACK_KEY='kakitori.local-study-pack.v1';
+const FOUNDATION_REVIEW_KEY='kakitori.local-study-review.v1';
+const F={pack:[],review:{},queue:[],i:0,reveal:false,active:false,showImport:false,status:''};
+function foundationParse(raw){
+  if(typeof raw!=='string'||raw.length>300000) throw Error('size');
+  const parsed=JSON.parse(raw);
+  if(parsed.schema_version!==1||!Array.isArray(parsed.cards)||!parsed.cards.length||parsed.cards.length>1000) throw Error('pack');
+  const ids=new Set();
+  return parsed.cards.map(c=>{
+    if(!c||typeof c.id!=='string'||!/^[\p{L}\p{N}][\p{L}\p{N} -]{0,64}$/u.test(c.id)||ids.has(c.id)) throw Error('id');
+    ids.add(c.id);
+    const out={id:c.id,mode:c.mode==='read'?'read':'say',note:''};
+    for(const k of ['deck','prompt','answer','kana','romaji']){
+      if(typeof c[k]!=='string'||!c[k].trim()||c[k].length>300) throw Error(k);
+      out[k]=c[k];
+    }
+    if(typeof c.note==='string'&&c.note.length<=500) out.note=c.note;
+    return out;
+  });
+}
+try{ const raw=localStorage.getItem(FOUNDATION_PACK_KEY); if(raw) F.pack=foundationParse(raw); }catch(e){}
+try{ const raw=JSON.parse(localStorage.getItem(FOUNDATION_REVIEW_KEY)||'{}'); if(raw&&typeof raw==='object'&&!Array.isArray(raw)) F.review=raw; }catch(e){}
+function foundationId(c){ return (c.personal?'personal:':'common:')+c.id; }
+function foundationCards(){
+  const imported=new Set(F.pack.map(c=>c.id));
+  return FOUNDATION_CARDS.filter(c=>!imported.has(c.id)).concat(F.pack.map(c=>({...c,personal:true})));
+}
+function foundationDue(cards,limit,now){
+  const due=cards.filter(c=>!F.review[foundationId(c)]||F.review[foundationId(c)].due<=now);
+  return due.sort((a,b)=>(F.review[foundationId(a)]?.due??Infinity)-(F.review[foundationId(b)]?.due??Infinity)||Number(Boolean(b.personal))-Number(Boolean(a.personal))).slice(0,limit);
+}
+function foundationToday(){
+  const c=foundationCards(),now=Date.now();
+  const groups=['Everyday verbs','Colors','Weekdays','Months','Days of the month','Calendar phrases'];
+  const dueBasic = groups.map(d=>foundationDue(c.filter(x=>x.deck===d),4,now));
+  const offset=Math.floor(now/86400000)%groups.length;
+  const mixed=Array.from({length:4},(_,n)=>groups.map((_,i)=>dueBasic[(i+offset)%groups.length][n])).flat().filter(Boolean).slice(0,4);
+  const readings=group=>c.filter(x=>x.deck===group+' pairs & words').concat(c.filter(x=>x.deck===group&&x.personal));
+  return [...foundationDue(readings('Katakana'),6,now),...foundationDue(readings('Hiragana'),2,now),...mixed];
+}
+function foundationStart(q){F.queue=q; F.i=0; F.active=true; F.reveal=false;F.status='';render();}
+function foundationButton(action,label,style=''){ return '<button class="btn '+style+'" data-foundation="'+action+'">'+esc(label)+'</button>'; }
+function renderFoundations(v){
+  const deckNames=[...new Set(FOUNDATION_CARDS.map(c=>c.deck))];
+  const privateNames=[...new Set(F.pack.map(c=>c.deck))];
+  const c=F.queue[F.i];
+  if(F.active){
+    const response=F.reveal&&c ? `<div class="set-sec">
+      <h2>${esc(c.answer)}</h2><p lang="ja">${esc(c.kana===c.answer?'':c.kana)}</p><p>${esc(c.romaji)}</p>
+      <p class="note">${esc(c.note||'')}</p>
+      <div class="bk-actions">${foundationButton('again','Again')}${foundationButton('remembered','Got it','primary')}</div></div>` : '';
+    v.innerHTML=`<section class="set-sec">${foundationButton('home','Back','small ghost')}
+      <p class="note">${c?esc(c.deck)+' · '+(F.i+1)+' / '+F.queue.length:''}</p>
+      <h2>${c?esc(c.prompt):(F.queue.length?'Round complete':'No cards due in this round')}</h2>
+      ${c&&!F.reveal?`<p class="note">${c.mode==='read'?'Say the reading before you look.':'Try the Japanese before you look.'}</p>${foundationButton('reveal','Reveal answer','primary')}`:response}</section>`;
+    return;
+  }
+  const imp=F.showImport?`<div class="set-sec"><label for="foundation-pack">Paste study-pack JSON</label>
+    <textarea id="foundation-pack" class="bk" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="note">Importing replaces the pack on this device. Ratings for matching cards are kept. The pack and its ratings are not sent to sync.</p>
+    <div class="bk-actions">${foundationButton('import','Save pasted pack','primary')}${typeof NATIVE?.chooseStudyPack==='function'?foundationButton('pick','Choose JSON file'):''}${foundationButton('close-import','Cancel')}</div></div>`:'';
+  function opts(names){return names.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');}
+  v.innerHTML=`<section class="set-sec">
+    <h2>Japanese basics</h2><p class="note">Start with katakana, then hiragana and everyday words. No timer.</p>
+    <div class="bk-actions">${foundationButton('today','Today','primary')}${foundationButton('quick','Quick check')}</div>
+    <label for="foundation-deck">Built-in deck</label>
+    <div class="field-row"><select id="foundation-deck">${opts(deckNames)}</select>${foundationButton('deck','Practice')}</div>
+    ${privateNames.length?`<label for="foundation-personal">Personal deck</label><div class="field-row"><select id="foundation-personal">${opts(privateNames)}</select>${foundationButton('personal','Practice')}</div>`:''}
+    <div class="bk-actions">${foundationButton('show-import','Import personal study pack','small ghost')}</div>
+    <p class="note" role="status">${esc(F.status)}</p>${imp}
+    </section>`;
+}
+function foundationImport(raw){
+  try{
+    const pack=foundationParse(raw.replace(/^\uFEFF/,''));
+    localStorage.setItem(FOUNDATION_PACK_KEY,JSON.stringify({schema_version:1,cards:pack}));
+    F.pack=pack;F.showImport=false;F.status=pack.length+' personal cards imported.';
+    render();
+  }catch(e){
+    const status=$('#view [role="status"]');
+    if(status) status.textContent='Could not save that study pack. Nothing was replaced.';
+  }
+}
+window.kakitoriImportStudyPack=raw=>{
+  if(S.set.tab==='foundations'&&F.showImport&&typeof raw==='string') foundationImport(raw);
+};
+function foundationAction(act){
+  const now=Date.now(),c=F.queue[F.i];
+  if(act==='today') return foundationStart(foundationToday());
+  if(act==='quick') return foundationStart(['kp-01','kp-02','kp-07','kp-08','hp-01','hp-02','ev-02','wd-03','mo-04','cl-01'].map(id=>FOUNDATION_CARDS.find(x=>x.id===id)).filter(Boolean));
+  if(act==='deck') return foundationStart(FOUNDATION_CARDS.filter(x=>x.deck===$('#foundation-deck').value));
+  if(act==='personal') return foundationStart(F.pack.filter(x=>x.deck===$('#foundation-personal').value).map(x=>({...x,personal:true})));
+  if(act==='home'){F.active=false;render();return;}
+  if(act==='show-import'||act==='close-import'){F.showImport=act==='show-import';F.status='';render();return;}
+  if(act==='pick'&&typeof NATIVE?.chooseStudyPack==='function') { NATIVE.chooseStudyPack(); return; }
+  if(act==='import') { foundationImport($('#foundation-pack').value); return; }
+  if(!c||!F.active)return;
+  if(act==='reveal'){F.reveal=true;render();return;}
+  if(!F.reveal||(act!=='again'&&act!=='remembered'))return;
+  const id=foundationId(c),old=F.review[id],ok=act==='remembered';
+  if(!ok) F.review[id]={n:0,due:now};
+  else if(!old||old.due<=now){
+    const n=Math.min(5,(old?.n||0)+1);
+    F.review[id]={n,due:now+[1,3,7,14,30][n-1]*86400000};
+  }
+  try{localStorage.setItem(FOUNDATION_REVIEW_KEY,JSON.stringify(F.review));}catch(e){toast('Progress is available only until you close the app.');}
+  F.i++;F.reveal=false;render();
+}
+
 /* ================= Render shell ================= */
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>{ if(b.dataset.tab===S.set.tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
@@ -1020,6 +1132,7 @@ function render(){
   if(S.set.tab==='kana') renderKana(v);
   else if(S.set.tab==='verbs') renderVerbs(v);
   else if(S.set.tab==='settings') renderSettings(v);
+  else if(S.set.tab==='foundations') renderFoundations(v);
   else renderProgress(v);
 }
 const BRAND_HTML='<span class="brand-jp" lang="ja">書き取り</span><span class="brand-en">Kakitori</span>';
@@ -1853,7 +1966,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='1.9.1';
+  const ver='1.10.0';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
@@ -2335,6 +2448,8 @@ const CHG={
 };
 
 document.addEventListener('click', e=>{
+  const foundations=e.target.closest('[data-foundation]');
+  if(foundations){ foundationAction(foundations.dataset.foundation); return; }
   const tab=e.target.closest('.tabs button');
   if(tab){ if(S.set.tab!==tab.dataset.tab){ if(K.run) chartFinish('stopped'); S.set.tab=tab.dataset.tab; R.rowsOpen=false; save(); render(); window.scrollTo(0,0); } return; }
   const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
