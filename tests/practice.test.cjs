@@ -42,6 +42,7 @@ async function open(options={}, saved=null){
     await page.reload();
   }
   await page.evaluate(()=>document.fonts.ready);
+  await tab('kana');
 }
 test('first card, focus keyboard, daily goal, writing unlock and full-deck extra practice',async()=>{
   await open();
@@ -156,6 +157,7 @@ test('existing progress survives a calendar day rollover',async()=>{
   await key('Space');await key('2');
   await page.clock.setFixedTime(new Date(2026,2,9,0,1));
   await page.reload();
+  await tab('kana');
   assert.equal(await page.locator('.goal-count b').innerText(),'0');
   await key('Space');await key('2');
   const data=await state();
@@ -169,6 +171,7 @@ test('small-screen rating controls clear the navigation in every language',async
   for(const lang of ['en','es','fr','de','hi','zh-Hans','zh-Hant']){
     await page.evaluate(lang=>localStorage.setItem('renshu-v1',JSON.stringify({set:{lang}})),lang);
     await page.reload();
+    await tab('kana');
     await page.evaluate(()=>document.fonts.ready);
     await click('.reveal');
     const controls=await page.locator('.grades').boundingBox();
@@ -207,5 +210,5 @@ test('a due review has priority over new kana, and a miss shortens the interval'
   assert.equal(due.b,0);
   assert.equal(due.n,9);
   assert.equal(due.c,7);
-  assert.ok(due.d>Date.now() && due.d<=Date.now()+60000);
+  assert.ok(due.d>Date.now() && due.d<=Date.now()+600000);
 });

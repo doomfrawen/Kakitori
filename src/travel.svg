@@ -1,0 +1,55 @@
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="foxstar" d="M0 -10Q1 -2 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -2 0 -10" fill="#ffac2d"/>
+    <g id="traveler">
+      <ellipse cx="101" cy="169" rx="72" ry="9" fill="#443788" opacity=".25"/>
+      <path fill="#f1762d" d="M117 157Q130 109 161 111Q182 107 180 87Q214 169 117 165Z"/>
+      <path fill="url(#fur)" d="M117 151Q130 105 161 108Q181 103 180 85Q210 164 116 161Z"/>
+      <path fill="#fff5db" d="M148 111Q180 106 180 85Q192 112 183 132L176 122L175 130L166 118L163 123Z"/>
+      <path d="M105 96q26-27 45-7q11 11 8 42q-2 14-17 18h-28Z" fill="#4e38a3"/>
+      <path d="M113 96q26-28 38-5q7 13 4 37l-23 6Z" fill="#9177f6"/>
+      <path d="M130 110l25-6 1 20q1 7-17 8Z" fill="#7453d5"/>
+      <rect x="142" y="105" width="7" height="12" rx="3" fill="#ffd95b"/>
+      <path fill="#d26235" d="M45 141L52 114Q86 88 121 105L136 149Q146 162 131 166H97L91 153L81 167H46Q33 166 45 150Z"/>
+      <path fill="url(#fur)" d="M45 141L52 114Q86 88 121 105L136 147Q144 159 130 162H97L91 149L81 163H46Q33 162 45 146Z"/>
+      <path d="M61 148Q60 114 81 108Q112 119 103 148Q79 160 61 148" fill="#fff2d5"/>
+      <path fill="#823c35" d="M40 157Q47 143 64 162H44Q39 162 40 157M96 161Q111 145 119 162H96"/>
+      <path fill="#6147ba" d="M54 107l65-4 4 10q-30 16-70 4Z"/>
+      <g transform="translate(17 9) rotate(-7 65 53) scale(1.31)"><use href="#kitsune"/></g>
+      <path fill="#e89547" d="M37 115L70 122L91 117L111 127L103 158L78 150L59 155L30 145Z"/>
+      <path fill="#ffe6a6" d="M37 112L70 119L91 114L111 124L103 155L78 147L59 152L30 142Z"/>
+      <path fill="#fff6dc" d="M70 119L91 114L78 147L59 152Z"/>
+      <path d="M44 130Q49 119 57 132T75 132Q87 119 97 136" stroke="#aa805a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"/>
+      <path fill="#c3d881" d="M39 119l11 3 4 9-14 4ZM77 124l7-4-5 12-9-3ZM89 139l8-4 3 12-14-3Z"/>
+      <path d="M54 132q-11-14 0-14t0 14" fill="#eb625b"/><circle cx="54" cy="123" r="2.5" fill="#fff"/>
+      <path d="M101 122q14-13 23 2t-7 18Q94 141 101 122M27 119q9-12 17 2t-7 15Q19 134 27 119" fill="#f9983d"/>
+      <path d="M100 126q9-7 12 3t-7 10q-11-2-5-13M29 124q6-10 13-2t-1 14q-13 1-12-12" fill="#83433b"/>
+    </g>
+    <g id="scarf">
+      <path d="M119 103q15 1 30-9q10-5 18-2l-5 6 13 4q-13-1-26 8t-34 4Z" fill="#d83e51"/>
+      <path d="M49 105q32 12 73-5l7 11q-45 17-77 3Z" fill="#f25b51"/>
+    </g>
+    <g id="satchel"><path d="M131 75l16-3q20-4 19 12q-2 13-13 12l-25 2Z" fill="#52b7b4"/><circle cx="155" cy="84" r="8" fill="#297785"/><circle cx="155" cy="84" r="4" fill="#74d9cd"/></g>
+    <g id="hat" transform="rotate(-12 65 28)">
+      <path d="M25 43Q28 8 65 8Q99 8 103 42Z" fill="#e3ac4b"/>
+      <path d="M29 29Q70 22 98 30L101 38H27Z" fill="#644ea8"/>
+      <ellipse cx="64" cy="39" rx="56" ry="8" fill="#ffdf7a"/>
+    </g>
+    <g id="medal"><circle cx="122" cy="109" r="12" fill="#de9228"/><circle cx="122" cy="107" r="11" fill="#ffde51"/><use href="#foxstar" x="122" y="107"/></g>
+    <!-- Illustrated journey from Hokkaido to Kyushu. -->
+    <symbol id="islands" viewBox="0 0 380 270">
+      <g fill="#fafaff" opacity=".92">
+        <path d="M8 106h132q-2-11-28-8Q108 79 82 88Q63 55 41 83Q14 79 8 106"/>
+        <path d="M254 222h114q-6-14-21-10Q331 176 307 197Q277 191 271 213q-15-2-17 9"/>
+        <path d="M314 123h79q-10-14-22-9Q350 87 334 114q-15-1-20 9"/>
+      </g>
+      <g stroke="#fff" stroke-width="4" stroke-linejoin="round" fill="#84c9ab">
+        <path d="M273 73l-10-6 5-19 18 5 2-16 13-7 6-22 19 19 24 9 12-8-4 19 12 6-26 7-16 16-22-14-19 4-8-1Z"/>
+        <path d="M262 80l-7 28-3 18-22 17-11 1-10-9-6 17-14 12-26-1-11 13-21-8-33 6-16 12-13 4-2 13 23 1 30-11 21 4 12-6-1 11 13 11 14-15-3-13 14 7 11-3 11-12 14 9 7-12 11 10 11-12 17-8-2-16 9-14-2-18 6-15-1-19-8 4-5-12Z"/>
+        <path d="M100 212l-12 10 11 15 20-13 14 3 12-20-20-4-14 8Z"/>
+        <path d="M56 201L34 205l-5 12 8 13-11 7 6 17 14-2 5 10 14-18 3-23 11-5-6-11Z"/>
+      </g>
+      <path d="M308 35Q245 36 270 112L251 170Q212 132 198 158L167 192Q126 164 99 186L125 221Q68 208 49 238" fill="none" stroke="#6854bf" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>

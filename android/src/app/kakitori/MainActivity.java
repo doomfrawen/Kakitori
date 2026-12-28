@@ -11,7 +11,12 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -29,6 +34,8 @@ import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Set;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -38,6 +45,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private LinearLayout root;
     private View topBar, bottomBar;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile JapaneseSpeech speech;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +62,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/1.10.0");
+        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.0");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -151,7 +160,6 @@ public class MainActivity extends Activity {
                 });
     }
 
-    /** Calls the page makes into the app: theme bars and the daily reminder. */
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -182,7 +190,96 @@ public class MainActivity extends Activity {
         }, "Kakitori study pack").start();
     }
 
+    private void voiceChanged() {
+        if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('kakitori-voice'))", null);
+    }
+
+    /** WebView bridge calls run on a worker. Only the current session may update the page. */
+    private final class JapaneseSpeech extends UtteranceProgressListener {
+        final TextToSpeech engine;
+        volatile boolean ready;
+
+        JapaneseSpeech() {
+            // Some engines report failure synchronously, before the constructor returns.
+            engine = new TextToSpeech(getApplicationContext(), status -> main.post(() -> init(status)));
+        }
+
+        private void init(int status) {
+            if (speech != this) return;
+            try {
+                if (status == TextToSpeech.SUCCESS) {
+                    engine.setOnUtteranceProgressListener(this);
+                    engine.setSpeechRate(0.85f);
+                    ready = selectVoice();
+                }
+            } catch (RuntimeException ignored) { }
+            voiceChanged();
+        }
+
+        private boolean selectVoice() {
+            Set<Voice> voices = engine.getVoices();
+            if (voices == null) return false;
+            ArrayList<Voice> sorted = new ArrayList<>(voices);
+            sorted.sort((a, b) -> Integer.compare(b.getQuality(), a.getQuality()));
+            for (Voice v : sorted) {
+                if (!"ja".equals(v.getLocale().getLanguage()) || v.isNetworkConnectionRequired()) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                if (engine.setVoice(v) == TextToSpeech.SUCCESS) return true;
+            }
+            return false;
+        }
+
+        @Override public void onStart(String id) { }
+        @Override public void onDone(String id) { }
+        @Override public void onError(String id) {
+            main.post(() -> {
+                if (speech == this && ready) {
+                    ready = false;
+                    voiceChanged();
+                }
+            });
+        }
+    }
+
     public class Bridge {
+        @JavascriptInterface
+        public boolean hasJapaneseVoice() {
+            JapaneseSpeech current = speech;
+            return current != null && current.ready;
+        }
+
+        @JavascriptInterface
+        public boolean speakJapanese(String text) {
+            JapaneseSpeech current = speech;
+            if (current == null || !current.ready || text == null || text.trim().isEmpty()
+                    || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
+            try {
+                if (current.engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ja") == TextToSpeech.SUCCESS) return true;
+            } catch (RuntimeException ignored) { }
+            current.onError("ja");
+            return false;
+        }
+
+        @JavascriptInterface
+        public void stopJapanese() {
+            JapaneseSpeech current = speech;
+            if (current != null && current.ready) current.engine.stop();
+        }
+
+        @JavascriptInterface
+        public void openVoiceSettings() {
+            runOnUiThread(() -> {
+                for (String action : new String[]{TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA,
+                        "com.android.settings.TTS_SETTINGS", Settings.ACTION_ACCESSIBILITY_SETTINGS}) {
+                    try {
+                        startActivity(new Intent(action));
+                        releaseSpeech();
+                        return;
+                    } catch (RuntimeException ignored) { }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void chooseStudyPack() {
             runOnUiThread(() -> {
@@ -331,6 +428,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (speech != null && speech.ready) speech.engine.stop();
         super.onPause();
         if (web != null) web.onPause();
     }
@@ -339,10 +437,26 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        // Recheck installed voices on return from the speech settings screen.
+        if (speech == null || !speech.ready) {
+            releaseSpeech();
+            try {
+                speech = new JapaneseSpeech();
+            } catch (RuntimeException ignored) {
+                voiceChanged();
+            }
+        }
+    }
+
+    private void releaseSpeech() {
+        JapaneseSpeech old = speech;
+        speech = null;
+        if (old != null) old.engine.shutdown();
     }
 
     @Override
     protected void onDestroy() {
+        releaseSpeech();
         if (web != null) {
             web.destroy();
             web = null;

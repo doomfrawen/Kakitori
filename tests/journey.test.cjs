@@ -1,0 +1,335 @@
+// Browser checks against the offline build. Run with node --test tests/journey.test.cjs.
+const {test,before,after,afterEach}=require('node:test');
+const assert=require('node:assert/strict');
+const {createServer}=require('node:http');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {chromium}=require('playwright');
+
+let server,browser,page,url;
+const errors=[];
+const stored=key=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+const state=()=>stored('renshu-v1');
+const run=()=>stored('kakitori.lesson.v2');
+const click=selector=>page.locator(selector).click();
+const action=name=>click('[data-j="'+name+'"]');
+const text=selector=>page.locator(selector).innerText();
+const count=selector=>page.locator(selector).count();
+
+before(async()=>{
+  const html=readFileSync(join(__dirname,'../docs/index.html'));
+  server=createServer((req,res)=>{
+    if(req.url==='/'){ res.writeHead(200,{'Content-Type':'text/html'}); res.end(html); }
+    else { res.writeHead(404); res.end(); }
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  url='http://127.0.0.1:'+server.address().port+'/';
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+});
+after(async()=>{ await browser?.close(); server?.close(); });
+afterEach(async()=>{
+  await page?.close();
+  assert.deepEqual(errors.splice(0),[]);
+});
+async function open(saved,options={}){
+  page=await browser.newPage({locale:'en-US',reducedMotion:'reduce',...options});
+  page.setDefaultTimeout(4000);
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('console',msg=>{ if(msg.text().includes('Kakitori: missing text')) errors.push(msg.text()); });
+  await page.goto(url);
+  if(saved){
+    await page.evaluate(data=>localStorage.setItem('renshu-v1',JSON.stringify(data)),saved);
+    await page.reload();
+  }
+  await page.evaluate(()=>document.fonts.ready);
+}
+async function region(r){
+  await click('.view-title [data-j=map]');
+  assert.equal(await count('.stop-row'),8);
+  await click('.stop-row[data-region="'+r+'"]');
+}
+async function typeReading(value){
+  await page.locator('#j-input').fill(value);
+  await page.locator('#j-input').press('Enter');
+}
+async function pick(label){
+  await page.locator('.choices').getByRole('button',{name:label,exact:true}).click();
+}
+// Draw い in two strokes using the same canvas and pointer events as the learner.
+async function writeI(){
+  const ink=page.locator('#ink');
+  await ink.scrollIntoViewIfNeeded();
+  const box=await ink.boundingBox();
+  const move=(x,y)=>page.mouse.move(box.x+x*box.width/109,box.y+y*box.height/109);
+  for(const [start,...points] of [
+    [[21,30],[23,35],[23,48],[26,62],[31,71],[36,76],[39,76],[45,65]],
+    [[73,37],[79,42],[85,50],[88,58],[89,64]]
+  ]){
+    await move(...start);
+    await page.mouse.down();
+    for(const point of points) await move(...point);
+    await page.mouse.up();
+  }
+  await click('#j-write [data-act=check]');
+}
+
+test('first mobile lesson introduces real words, listening, recall and handwriting before the boss',async()=>{
+  await open(null,{viewport:{width:390,height:844},hasTouch:true});
+  assert.equal(await count('[data-tab=journey][aria-current=page]'),1);
+  assert.equal(await text('.scene h2'),'Hiragana');
+  await action('begin');
+  assert.equal(await text('.discovery .jglyph'),'い');
+  await action('play');
+  await action('slow');
+  assert.equal((await state()).day.count,0);
+  const readings={い:'i',え:'e',き:'ki',あ:'a',か:'ka'};
+  const {queue}=await run();
+  const encountered=new Set();
+  let graded=0;
+  for(const q of queue){
+    encountered.add(q.kind);
+    switch(q.kind){
+      case 'discover': case 'study': break;
+      case 'recognize': case 'listen': await pick(q.id); break;
+      case 'recall': await typeReading(readings[q.id]); break;
+      case 'apply':
+        assert.equal(await page.locator('.jp-text mark').first().innerText(),q.id);
+        await pick(readings[q.id]);
+        break;
+      case 'write':
+        assert.equal(await page.locator('[data-act=trace]').isVisible(),false);
+        if(q.id==='い') await writeI();
+        else await click('#j-write [data-act=check]');
+        break;
+      case 'meaning': case 'listenText': {
+        // Audio and option order are shuffled. The saved run identifies the current clip.
+        const index=(await run()).choices.indexOf(q.id);
+        await click('[data-j=pick][data-i="'+index+'"]');
+        break;
+      }
+      default: assert.fail(q.kind);
+    }
+    if(!['discover','study'].includes(q.kind)){
+      graded++;
+      const assisted=q.kind==='write' && q.id!=='い';
+      assert.equal(await count(assisted?'.jfeedback.no':'.jfeedback.yes'),1,JSON.stringify(q));
+    }
+    await action('next');
+  }
+  for(const kind of ['discover','recognize','recall','listen','apply','write','study','meaning','listenText'])
+    assert.ok(encountered.has(kind),kind);
+  assert.match(await text('.lesson-summary .words'),/いえ/);
+  assert.match(await text('.lesson-summary .words'),/えき/);
+  assert.equal(await run(),null);
+  const saved=await state();
+  assert.equal(saved.day.count,graded);
+  assert.equal(saved.srs['kr:い'].mix,undefined);
+  assert.equal(saved.srs['kw:い'].solo,true);
+  assert.equal(saved.srs['kw:え'].hints,1);
+  assert.equal(saved.route['0-0'],1);
+  await action('test');
+  assert.equal((await run()).mode,'boss');
+});
+
+test('a graded answer survives pause and reload exactly once, with mix-ups and hints tracked separately',async()=>{
+  await open();
+  await action('begin');
+  await action('next');
+  const wrong=(await run()).choices.find(x=>x!=='い');
+  await pick(wrong);
+  assert.equal(await count('.choice.wrong'),1);
+  const graded=await state();
+  assert.deepEqual(graded.srs['kr:い'].mix,{[wrong]:1});
+  await action('pause');
+  await page.reload();
+  await action('resume');
+  assert.equal(await count('.choice.wrong:disabled'),1);
+  assert.equal(await count('[data-j=pick]:enabled'),0);
+  await page.keyboard.press('1');
+  assert.deepEqual(await state(),graded);
+  await action('next');
+  await action('next');
+  await action('answer');
+  const afterHint=await state();
+  assert.equal(afterHint.day.count,2);
+  assert.equal(afterHint.srs['kr:え'].hints,1);
+  assert.equal(afterHint.srs['kr:え'].solo,false);
+  assert.equal(await text('.jverdict'),'With a hint');
+  await action('pause');
+  await click('[data-tab=progress]');
+  await click('.pair-list [data-pair="い'+wrong+'"]');
+  await action('replace');
+  assert.equal((await run()).mode,'pairs');
+  await action('next');
+  await action('next');
+  assert.deepEqual(new Set(await page.locator('[data-j=pick]').allInnerTexts()),new Set(['い',wrong]));
+});
+
+test('a boss attempt below 80% can be retried, and exactly 80% earns a persistent stamp',async()=>{
+  await open({set:{region:2},route:{'2-0':1}});
+  await action('begin');
+  const labels=['I / me','Friend','Family','Teacher','Student'];
+  for(const score of [7,8]){
+    const current=await run();
+    assert.equal(current.mode,'boss');
+    assert.equal(current.queue.length,10);
+    for(const [i,q] of current.queue.entries()){
+      if(i<score) await pick(labels[Number(q.id.split('-')[1])]);
+      else await action('answer');
+      await action('next');
+    }
+    assert.equal(await page.locator('.results b').first().innerText(),score+' / 10');
+    assert.equal((await state()).route['2-0'],score===7?1:2);
+    assert.equal(await count('.new-stamp'),score===7?0:1);
+    if(score===7) await action('test');
+  }
+  await page.reload();
+  assert.equal(await count('.stamp-line .win'),1);
+  await action('begin');
+  assert.equal((await run()).unit,1);
+});
+
+test('endless practice starts with due work, retries a miss after a gap and ends on request',async()=>{
+  await open({srs:{'kr:い':{n:1,c:1,b:1,d:1}}});
+  await region(2);
+  await action('endless');
+  assert.equal(await text('.jglyph'),'い');
+  await action('answer');
+  await action('next');
+  for(let i=0;i<2;i++){
+    assert.equal(await count('.word-model'),1);
+    await action('next');
+  }
+  assert.equal(await text('.jglyph'),'い');
+  await typeReading('i');
+  await action('finish');
+  assert.equal(await page.locator('.results b').first().innerText(),'1 / 2');
+  assert.equal(await run(),null);
+  assert.equal((await state()).srs['kr:い'].n,3);
+  await action('retry');
+  assert.equal(await text('.jglyph'),'い');
+});
+
+test('review measures separate-day recall, instant answers, mastery and independent comprehension',async()=>{
+  const week=7*86400000;
+  const now=Date.now();
+  const entry={n:1,c:1,b:1,d:now-1000};
+  await open({srs:{
+    'kr:い':{...entry,last:now-week-1000,recalled:now-week-1000,days:1},
+    'ka:い':{...entry,solo:true,d:now+week},
+    'kl:い':{...entry,solo:true,d:now+week},
+    'kw:い':{...entry,solo:true,d:now+week},
+    'jp:3-0':{...entry,d:now-500}
+  }});
+  await page.clock.setFixedTime(new Date(now));
+  await action('review');
+  await page.clock.setFixedTime(new Date(now+2000));
+  await typeReading('i');
+  await action('next');
+  await action('reveal');
+  await action('helped');
+  await action('next');
+  await action('home');
+  await click('[data-tab=progress]');
+  const srs=(await state()).srs;
+  assert.equal(srs['kr:い'].weekTests,1);
+  assert.equal(srs['kr:い'].weekWins,1);
+  assert.equal(srs['kr:い'].days,2);
+  assert.equal(srs['kr:い'].instant,true);
+  assert.equal(srs['jp:3-0'].solo,false);
+  assert.deepEqual(await page.locator('.stat-blocks b').allInnerTexts(),['100%','1','1 / 142','0','0','0']);
+});
+
+test('sentence tiles can be undone and resumed, then a new region offers dialogue practice',async()=>{
+  await open();
+  await region(3);
+  await action('begin');
+  const sentences=new Map();
+  for(let i=0;i<5;i++){
+    const jp=await text('.word-model .jp-text');
+    const meaning=await text('.word-model strong');
+    sentences.set(meaning,jp.replace(/。$/,''));
+    await action('next');
+    await pick(meaning);
+    await action('next');
+  }
+  const target=sentences.get(await text('.question-card p'));
+  const available=page.locator('.chunks:not(.answer-zone) [data-j=piece]');
+  await available.first().click();
+  assert.equal(await count('.answer-zone [data-j=piece]'),1);
+  await click('.answer-zone [data-j=piece]');
+  assert.equal(await count('.answer-zone [data-j=piece]'),0);
+  assert.equal(await count('[data-j=buildCheck]:disabled'),1);
+  let left=target;
+  while(left){
+    const parts=await available.allInnerTexts();
+    const index=parts.findIndex(part=>part && left.startsWith(part));
+    assert.ok(index>=0,'remaining sentence: '+left);
+    await available.nth(index).click();
+    left=left.slice(parts[index].length);
+    if(left && await count('.answer-zone [data-j=piece]')===1){
+      await action('pause');
+      await page.reload();
+      await action('resume');
+      assert.equal(await text('.answer-zone'),parts[index]);
+    }
+  }
+  await action('buildCheck');
+  assert.equal(await count('.jfeedback.yes'),1);
+  await action('pause');
+  await region(6);
+  await action('replace');
+  assert.equal((await state()).set.region,6);
+  assert.match(await text('.word-model'),/morning/);
+  await action('next');
+  await pick('おはようございます。');
+  assert.equal(await count('.jfeedback.yes'),1);
+  assert.equal((await state()).srs['jp:6-0'].solo,true);
+});
+
+test('consecutive misses each return after two other cards and copying a kana earns no recall credit',async()=>{
+  const entry={n:1,c:1,b:1,d:1};
+  await open({srs:{'kr:い':entry,'kr:え':{...entry,d:2}}});
+  await action('endless');
+  await typeReading('い');
+  assert.equal(await count('.jfeedback.no'),1);
+  assert.equal((await state()).srs['kr:い'].instant,false);
+  await action('next');
+  assert.equal(await text('.jglyph'),'え');
+  await action('answer');
+  await action('next');
+  assert.equal(await count('.discovery'),1);
+  await action('next');
+  assert.equal(await text('.jglyph'),'い');
+  await typeReading('i');
+  await action('next');
+  assert.equal(await text('.jglyph'),'え');
+  await typeReading('e');
+  assert.equal((await run()).score,2);
+});
+
+test('a conversation goal requires listening, while reading a short sign is not a sentence',async()=>{
+  const entry={n:1,c:1,b:1,d:1};
+  await open({set:{target:2,region:6},srs:{'jp:7-3':{...entry,read:true,solo:true,d:Date.now()+600000}}});
+  await action('begin');
+  await action('next');
+  await pick('おはようございます。');
+  await action('pause');
+  await click('[data-tab=progress]');
+  assert.deepEqual((await page.locator('.stat-blocks b').allInnerTexts()).slice(-2),['0','0']);
+  await click('[data-tab=journey]');
+  await action('resume');
+  await action('next');
+  for(let i=1;i<5;i++){
+    await action('next');
+    const r=await run();
+    await click('[data-j=pick][data-i="'+r.choices.indexOf(r.queue[r.i].id)+'"]');
+    await action('next');
+  }
+  const r=await run();
+  assert.equal(r.queue[r.i].kind,'listenText');
+  await click('[data-j=pick][data-i="'+r.choices.indexOf(r.queue[r.i].id)+'"]');
+  await action('pause');
+  await click('[data-tab=progress]');
+  assert.equal(await text('.insights .jgoal strong'),'1 / 10');
+});

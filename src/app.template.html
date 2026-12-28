@@ -360,14 +360,17 @@ details.rules .scroll-x{margin:0 -14px;padding:0 14px}
 .measure{position:absolute;width:0;height:0;overflow:hidden;visibility:hidden}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /*PRACTICE_CSS*/
+/*JOURNEY_CSS*/
 </style>
 </head>
 <body>
 <!--ART-->
+<!--TRAVEL_ART-->
 <header class="top">
   <div class="top-inner">
     <div id="brand" class="brand"></div>
     <nav class="tabs" aria-label="Sections" data-i18n-aria="nav.sections">
+      <button data-tab="journey"><span id="journey-label">Journey</span></button>
       <button data-tab="kana"><span data-i18n="tab.kana">Kana</span></button>
       <button data-tab="verbs"><span data-i18n="tab.verbs">Verbs</span></button>
       <button data-tab="foundations"><span data-i18n="tab.basics">Basics</span></button>
@@ -380,7 +383,7 @@ details.rules .scroll-x{margin:0 -14px;padding:0 14px}
   </div>
 </header>
 <div class="app">
-  <main id="view"></main>
+  <main id="view" tabindex="-1"></main>
   <aside id="practice"></aside>
 </div>
 <dialog id="options" aria-labelledby="option-title"></dialog>
@@ -397,6 +400,16 @@ const STROKES = {"あ":{"p":["M31.0,33c0.8,0.8,2.7,1.8,5.2,1.7c8.6-0.2,20-2.1,29
 /* ================= Languages ================= */
 // Every visible string comes from I18N[lang].ui by key, with English as the fallback.
 const I18N = /*I18N*/null;
+const TRAVEL = /*JOURNEY_TEXT*/null;
+const CLIPS = /*JOURNEY_VOICE*/null;
+/*TS_FSRS*/
+/*SCHEDULER*/
+/*COURSE*/
+/*CHUNKS*/
+function tr(key, values={}){
+  const msg=TRAVEL[LANG][key];
+  return typeof msg==='string'?msg.replace(/\{(\w+)\}/g,(_,k)=>values[k]):msg;
+}
 const LANGS=[['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['hi','हिन्दी'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
 let LANG='en', PR=null;
 function detectLang(){
@@ -414,6 +427,7 @@ function applyLang(){
   const want=S.set.lang;
   LANG = (want && want!=='auto' && I18N[want]) ? want : detectLang();
   document.documentElement.lang = LANG;
+  document.getElementById('journey-label').textContent=tr('tab');
   try{ PR=new Intl.PluralRules(LANG); }catch(e){ PR=new Intl.PluralRules('en'); }
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent=t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el=>{ el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
@@ -670,8 +684,8 @@ let nsTimer=null;
 const LS='renshu-v1';
 const GOALS=[5,10,15,20,30,50,100];
 function freshState(){
-  return {v:1, t:0, srs:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
-    set:{goal:20, tab:'kana', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
+  return {v:1, t:0, srs:{}, route:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
+    set:{goal:20, region:0, target:0, tab:'journey', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
       readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3', corder:'shuffle'}};
 }
 function migrate(o){
@@ -681,6 +695,9 @@ function migrate(o){
   s.day=Object.assign(freshState().day, o.day||{});
   if(!GOALS.includes(s.set.goal)) s.set.goal=20;
   s.srs=o.srs||{}; s.recent=o.recent||{}; s.off=Array.isArray(o.off)?o.off:[];
+  s.route=o.route && typeof o.route==='object'?o.route:{};
+  if(!Number.isInteger(s.set.region) || s.set.region<0 || s.set.region>7) s.set.region=0;
+  if(![0,1,2].includes(s.set.target)) s.set.target=0;
   s.chart=(o.chart && typeof o.chart==='object')?o.chart:{};
   return s;
 }
@@ -698,7 +715,9 @@ function nativeStudyPush(){
 }
 let S = migrate(readLocal());
 applyLang();
-if(!['kana','verbs','foundations','progress'].includes(S.set.tab)) S.set.tab='kana';
+// Open on the guided path after upgrading. Keep previously studied cards.
+if(!['journey','kana','verbs','foundations','progress'].includes(S.set.tab) || !S.set.journeySeen) S.set.tab='journey';
+S.set.journeySeen=true;
 let remoteRef=null, rTimer=null, rWriting=false, rDirty=false, synced=false;
 function save(){ S.t=Date.now(); writeLocal(); queueRemote(); gsQueue(G.kind==='github'?10000:5000); }
 function queueRemote(){ if(!remoteRef) return; clearTimeout(rTimer); rTimer=setTimeout(flushRemote, 2500); }
@@ -729,7 +748,7 @@ async function connectRemote(){
     if(snap.exists){ const d=snap.data()||{}; try{ rs=JSON.parse(d.json); }catch(e){} }
     if(rs){
       const merged=mergeStates(S, rs);
-      if(!sameProgress(merged, S)){ S=merged; writeLocal(); resetRuntime(); render(); }
+      if(!sameProgress(merged, S)){ S=merged; writeLocal(); render(); }
       if(!sameProgress(merged, rs)) flushRemote();
     } else if(S.t>0) flushRemote();
     if(S.set.tab==='progress' || S.set.tab==='settings') render();
@@ -752,7 +771,11 @@ function mergeStates(a, b){
   const A=a.srs||{}, B=b.srs||{};
   new Set([...Object.keys(A), ...Object.keys(B)]).forEach(k=>{
     const x=A[k], y=B[k];
-    o.srs[k] = !x ? y : !y ? x : (y.n>x.n || (y.n===x.n && y.d>x.d)) ? y : x;
+    if(!x || !y){ o.srs[k]=x||y; return; }
+    // Bonus reviews may preserve the same due date. Break ties identically
+    // on both devices, even if only one recorded a hint or a mix-up.
+    const order=y.n-x.n || y.d-x.d || (y.last||y.f?.t||0)-(x.last||x.f?.t||0);
+    o.srs[k]=order>0 || (!order && canon(y)>canon(x)) ? y : x;
   });
   o.verbs=Math.max(a.verbs||0, b.verbs||0);
   o.forms=Math.max(a.forms||1, b.forms||1);
@@ -766,6 +789,10 @@ function mergeStates(a, b){
   o.t=Math.max(a.t||0, b.t||0);
   o.chart=Object.assign({}, a.chart||{});
   for(const k in (b.chart||{})){ if(chBetter(b.chart[k], o.chart[k])) o.chart[k]=b.chart[k]; }
+  o.route=Object.assign({},a.route||{});
+  for(const [k,v] of Object.entries(b.route||{})){
+    if(/^[0-7]-\d+$/.test(k)) o.route[k]=Math.max(o.route[k]||0,v);
+  }
   o.set=Object.assign({}, a.set||{});
   return migrate(o);
 }
@@ -774,7 +801,7 @@ function canon(v){
   if(v && typeof v==='object') return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
   return JSON.stringify(v===undefined?null:v);
 }
-function progressOf(st){ return {srs:st.srs||{}, verbs:st.verbs||0, forms:st.forms||1, recent:st.recent||{}, off:st.off||[], day:st.day||{}, chart:st.chart||{}}; }
+function progressOf(st){ return {route:st.route||{}, srs:st.srs||{}, verbs:st.verbs||0, forms:st.forms||1, recent:st.recent||{}, off:st.off||[], day:st.day||{}, chart:st.chart||{}}; }
 function sameProgress(a, b){ return canon(progressOf(a))===canon(progressOf(b)); }
 
 /* ================= Phone sync: GitHub or Google ================= */
@@ -952,27 +979,26 @@ async function copyText(text, el){
 }
 
 /* ================= Spaced repetition ================= */
-const IV=[1, 10, 1440, 4320, 10080, 23040, 50400, 129600]; // minutes
 function ivLabel(m){ if(m<60) return tn('iv.min', m); if(m<1440) return tn('iv.h', Math.round(m/60)); return tn('iv.day', Math.round(m/1440)); }
 // Longest gap allowed between reviews, in minutes (0 = no limit). Set in Settings → Review schedule.
 const GAP_OPTS=[0,1440,4320,10080,20160,43200];
-function capIv(m){ const c=+S.set.maxGap||0; return c ? Math.min(m, c) : m; }
-// Once a card is familiar, extra practice before its due date shouldn't
-// keep increasing the interval. Misses always schedule a short retry.
-function practicingAhead(s,g){ return g>0 && s && s.b>=2 && s.d>Date.now(); }
-function nextIv(key, g){
-  const s=S.srs[key];
-  if(practicingAhead(s,g)) return Math.ceil((s.d-Date.now())/60000);
-  return g===0?IV[0]:capIv(IV[Math.min(IV.length-1, (s?.b||0)+g)]);
+// Project each button with the same scheduler used to commit a rating.
+function nextIv(key,g){
+  const now=Date.now(), next=scheduleReview(S.srs[key],g,now,+S.set.maxGap||0);
+  return Math.max(1,Math.round((next.d-now)/60000));
 }
-function gradeCore(key, g){
+function gradeCore(key,g){
   const s=S.srs[key]||{b:0,d:0,n:0,c:0};
+  const now=Date.now();
+  const next=scheduleReview(s,g,now,+S.set.maxGap||0);
+  // b is a compatibility level for the old grid and the writing gate.
+  // It never determines the next due date.
+  if(!g) s.b=0;
+  else if(s.b<2 || s.d<=now) s.b=Math.min(7,s.b+(g===2?2:1));
   s.n++; if(g>0) s.c++;
-  if(!practicingAhead(s,g)){
-    s.b = g===0 ? 0 : Math.min(IV.length-1, s.b+g);
-    s.d = Date.now()+capIv(IV[s.b])*60000;
-  }
+  s.d=next.d; s.f=next.f;
   S.srs[key]=s; tickDay();
+  return s;
 }
 function grade(key, g){
   const wasLocked=S.set.readFirst && key.startsWith('kr:') && !writeOpen(KBY[key.slice(3)]);
@@ -1028,6 +1054,7 @@ function level(key){ const s=S.srs[key]; if(!s) return 0; if(s.b>=4) return 3; i
 const W={}, C={}, Q={}, L={}, D={};
 const R={focus:false, newBatch:null, query:'', open:null, resetArm:false, bk:null, bkCode:'', sheet:null, sheetAnim:0, sheetFrom:null, tour:null, tourAnim:0, tourFrom:null, prevTab:'kana', remErr:'', remBusy:false, syncSetup:'', syncErr:'', ghRepo:'', ghTok:'', gsOffArm:false};
 function resetRuntime(){
+  discardJourney();
   extraRounds.clear(); clearTimeout(Q.timer);
   [W,C,Q,L,D].forEach(o=>{ for(const k in o){ if(k!=='ro' && k!=='timer') delete o[k]; } });
   R.newBatch=null; R.combo=0; R.unlocked=false; R.celebrate=false;
@@ -1189,6 +1216,8 @@ function foundationAction(act){
 }
 
 /*PRACTICE_JS*/
+/*JOURNEY_JS*/
+/*LESSON_JS*/
 
 /* ================= Render shell ================= */
 function render(){
@@ -1197,7 +1226,8 @@ function render(){
   const v=$('#view');
   if(W.ro){ W.ro.disconnect(); W.ro=null; }
   W.ctx=null;
-  if(S.set.tab==='kana') renderKana(v);
+  if(S.set.tab==='journey') renderJourney(v);
+  else if(S.set.tab==='kana') renderKana(v);
   else if(S.set.tab==='verbs') renderVerbs(v);
   else if(S.set.tab==='settings') renderSettings(v);
   else if(S.set.tab==='foundations') renderFoundations(v);
@@ -1210,7 +1240,7 @@ function render(){
 }
 const BRAND_HTML='<svg viewBox="0 0 96 84" aria-hidden="true"><use href="#kitsune"/></svg><span>Kakitori</span>';
 function refreshActivity(){
-  if(S.set.tab==='progress') render();
+  if(S.set.tab==='progress' || (S.set.tab==='journey' && !inLesson())) render();
   else { renderToday(); renderPractice(); }
 }
 function renderToday(){
@@ -1330,15 +1360,15 @@ function setWrite(k){
   W.key=k; W.item=KBY[k.slice(3)]; W.strokes=[]; W.cur=null; W.checked=false; W.marks=null; W.msg=''; W.verdict='';
   W.showHint=false; W.isNew=!S.srs[k]; W.introPlayed=false; W.orderShown=false; W.anim=(W.anim||0)+1; W.suggest=null;
 }
-function guideOn(){ return S.set.trace || W.isNew; }
-function renderWrite(stage,pool){
+function guideOn(){ return !inLesson() && (S.set.trace || W.isNew); }
+function renderWrite(stage,pool,lesson=false){
   if(!W.item || !pool.includes(W.item)) nextWrite(pool);
   const it=W.item; const n=strokeCount(it.ch);
-  const showHint = W.showHint || W.isNew;
+  const showHint = !lesson && (W.showHint || W.isNew);
   stage.innerHTML = `
     <div class="prompt">
       <div class="pl"><span class="sound">${esc(it.r)}</span><span class="in-script">${esc(t(it.s==='h'?'in.h':'in.k'))}${W.isNew?`<span class="new-tag">${esc(t('new'))}</span>`:''}</span></div>
-      ${W.isNew?'':`<button class="btn small ghost" data-act="hint" aria-expanded="${W.showHint}">${esc(t(W.showHint?'hint.hide':'hint'))}</button>`}
+      ${W.isNew||lesson?'':`<button class="btn small ghost" data-act="hint" aria-expanded="${W.showHint}">${esc(t(W.showHint?'hint.hide':'hint'))}</button>`}
     </div>
     ${showHint?`<p class="hint">${esc(mnemonic(it))}${esc(t('mn.sep'))}${esc(t('hint.strokes',{strokes:tn('strokes', n)}))}</p>`:''}
     <div class="cell-wrap"><div class="cell" id="cell">
@@ -1350,13 +1380,17 @@ function renderWrite(stage,pool){
     <div class="tools">
       <button class="tool" data-act="undo" ${W.checked?'disabled':''}>${esc(t('undo'))}</button>
       <button class="tool" data-act="clear" ${W.checked?'disabled':''}>${esc(t('tool.clear'))}</button>
-      <button class="tool" data-act="trace" aria-pressed="${S.set.trace}">${esc(t('trace'))}</button>
+      <button class="tool" ${lesson?'hidden':''} data-act="trace" aria-pressed="${S.set.trace}">${esc(t('trace'))}</button>
       <button class="tool" data-act="order">${esc(t('order'))}</button>
     </div>
     <p class="feedback ${W.verdict}" aria-live="polite">${esc(W.msg)}</p>
     <div class="actions">${W.checked
       ? `<button class="btn bad${W.suggest===0?' suggest':''}" data-act="wgrade" data-g="0">${esc(t('missed'))}</button><button class="btn good${W.suggest===1?' suggest':''}" data-act="wgrade" data-g="1">${esc(t('gotit'))}</button>`
       : `<button class="btn primary" data-act="check">${esc(t(W.strokes.length?'check':'showme'))}</button>`}</div>`;
+  if(lesson && W.checked){
+    stage.querySelector('.actions').remove();
+    stage.querySelector('.tools').remove();
+  }
   mountCanvas();
 }
 function mountCanvas(){
@@ -1478,6 +1512,8 @@ function makeKanaChoices(it,pool){
   const same=pool.filter(ok);
   const picks=[];
   const add=x=>{ if(x && !picks.includes(x) && !picks.some(p=>p.r===x.r) && picks.length<3) picks.push(x); };
+  const history=S.srs['kr:'+it.ch]?.mix||{};
+  Object.keys(history).sort((a,b)=>history[b]-history[a]).slice(0,1).map(ch=>KBY[ch]).filter(x=>same.includes(x)).forEach(add);
   shuffle(same.filter(x=>(CONF[it.ch]||'').includes(x.ch))).slice(0,2).forEach(add);
   shuffle(same).forEach(add);
   if(picks.length<3) shuffle(KANA.filter(x=>ok(x) && BASIC_ROWS.includes(x.row))).forEach(add);
@@ -1487,7 +1523,7 @@ function nextQuiz(pool){
   clearTimeout(Q.timer);
   const keys=pool.map(it=>'kr:'+it.ch);
   const k=pickKey(keys, Q.key, true);
-  Q.key=k; Q.item=KBY[k.slice(3)]; Q.choices=makeKanaChoices(Q.item,pool); Q.picked=null;
+  Q.key=k; Q.item=KBY[k.slice(3)]; Q.choices=makeKanaChoices(Q.item,pool); Q.picked=null; Q.started=Date.now();
 }
 function renderQuiz(stage,pool){
   if(!Q.item || !pool.includes(Q.item) || !Q.choices) nextQuiz(pool);
@@ -1933,6 +1969,7 @@ function renderProgress(v){
   }).join('');
   v.innerHTML = `
     <div class="view-title"><h1>${esc(t('tab.progress'))}</h1></div>
+    ${journeyStats()}
     <section class="p-sec"><h2>${esc(t('prog.kana'))}</h2>
       <div class="bar">${seg('pscript',[['h',t('script.h')],['k',t('script.k')]],sc,'small')}${seg('pskill',[['r',t('reading')],['w',t('writing')]],S.set.pskill,'small')}</div>
       ${legend}
@@ -2041,7 +2078,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='1.10.0';
+  const ver='2.0.0';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
@@ -2071,6 +2108,7 @@ function renderSettings(v){
     <section class="set-sec"><h2>${esc(t('about.title'))}</h2>
       <p class="credit">${esc(about)}</p>
       <p class="credit">${esc(t('about.credit'))}</p>
+      <p class="credit">FSRS · ts-fsrs (MIT). Japanese speech synthesized with HTS Voice Mei © Nagoya Institute of Technology, MMDAgent Project Team, ${link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')}.</p>
       ${LANG!=='en'?`<p class="credit">${esc(t('about.translations'))}</p>`:''}
       <p class="credit">${link(PRIVACY_URL, t('about.privacy'))}</p></section>`;
 }
@@ -2159,7 +2197,7 @@ document.addEventListener('keydown', e=>{
     return;
   }
   if(R.sheet){ if(e.key==='Escape') closeSheet(); return; }
-  practiceKey(e);
+  if(inLesson()) journeyKey(e); else practiceKey(e);
 });
 
 /* ================= Quick tour ================= */
@@ -2267,7 +2305,8 @@ window.renshuBack=function(){
   if(K.result && S.set.tab==='kana' && S.set.kmode==='chart'){ K.result=null; render(); return true; }
   if(R.sheet){ closeSheet(); return true; }
   if(S.set.tab==='settings'){ ACT.settingsclose(); return true; }
-  if(S.set.tab!=='kana'){ S.set.tab='kana'; save(); render(); window.scrollTo(0,0); return true; }
+  if(S.set.tab==='journey' && (Trip.page!=='home'||inLesson())){ journeyHome(); return true; }
+  if(S.set.tab!=='journey'){ S.set.tab='journey'; save(); render(); window.scrollTo(0,0); return true; }
   return false;
 };
 
@@ -2338,8 +2377,9 @@ const ACT={
   undo(){ if(W.checked) return; W.strokes.pop(); drawInk(); if(!W.strokes.length){ const b=$('[data-act="check"]'); if(b) b.textContent=t('showme'); } },
   clear(){ if(W.checked) return; W.strokes=[]; drawInk(); const b=$('[data-act="check"]'); if(b) b.textContent=t('showme'); },
   trace(){ S.set.trace=!S.set.trace; save(); const b=$('[data-act="trace"]'); if(b) b.setAttribute('aria-pressed',S.set.trace); W.anim++; W.orderShown=false; renderGuide(); },
-  order(){ playOrder(); },
+  order(){ if(inLesson()) useJourneyHint(); playOrder(); },
   check(){
+    if(inLesson()) return journeyInk();
     const res=compareStrokes(W.strokes, W.item.ch);
     W.checked=true; W.marks=res.marks; W.msg=res.msg; W.verdict=res.pass?'ok':(W.strokes.length?'off':'');
     W.suggest=res.pass?1:0; W.anim++; render();
@@ -2368,7 +2408,9 @@ const ACT={
   qpick(b){
     if(Q.picked!=null) return;
     Q.picked=+b.dataset.i; const ok=Q.choices[Q.picked]===Q.item;
-    grade(Q.key, ok?1:0); render();
+    grade(Q.key, ok?1:0);
+    trackAnswer(S.srs[Q.key],{ok,ms:Date.now()-Q.started,kind:'quiz',wrong:ok?null:Q.choices[Q.picked].ch});
+    writeLocal(); render();
     if(ok){ const question=Q.choices; Q.timer=setTimeout(()=>{ if(Q.choices===question && S.set.tab==='kana' && S.set.kmode==='quiz'){ nextQuiz(kanaPool()); render(); } }, 900); }
   },
   qnext(){ nextQuiz(kanaPool()); render(); },
@@ -2407,6 +2449,7 @@ const ACT={
     clearTimeout(Q.timer);
     if(K.run) chartFinish('stopped');
     if(S.set.tab==='settings'){ ACT.settingsclose(); return; }
+    if(inLesson()) journeyHome();
     R.prevTab=S.set.tab; S.set.tab='settings'; render(); window.scrollTo(0,0);
   },
   settingsclose(){ S.set.tab=R.prevTab||'kana'; R.bk=null; R.remErr=''; R.syncSetup=''; R.syncErr=''; R.ghTok=''; R.resetArm=false; R.gsOffArm=false; render(); window.scrollTo(0,0); },
@@ -2538,16 +2581,30 @@ const CHG={
 };
 
 document.addEventListener('click', e=>{
+  const journey=e.target.closest('[data-j]');
+  if(journey && !journey.disabled){ journeyAction(journey); return; }
   const foundations=e.target.closest('[data-foundation]');
   if(foundations){ foundationAction(foundations.dataset.foundation); return; }
   const tab=e.target.closest('.tabs button');
-  if(tab){ if(S.set.tab!==tab.dataset.tab){ clearTimeout(Q.timer); if(K.run) chartFinish('stopped'); S.set.tab=tab.dataset.tab; save(); render(); window.scrollTo(0,0); } return; }
+  if(tab){
+    stopJourneyAudio();
+    if(inLesson() || (S.set.tab==='journey' && tab.dataset.tab==='journey')) journeyHome();
+    if(S.set.tab!==tab.dataset.tab){
+      clearTimeout(Q.timer);
+      if(K.run) chartFinish('stopped');
+      S.set.tab=tab.dataset.tab; save(); render(); window.scrollTo(0,0);
+    }
+    // Start keyboard navigation and card shortcuts in the selected view.
+    if(document.activeElement===tab) $('#view').focus({preventScroll:true});
+    return;
+  }
   const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
   const fn=ACT[b.dataset.act]; if(fn) fn(b,e);
 });
 document.addEventListener('input', e=>{ const t=e.target; if(t.dataset && t.dataset.inp && INP[t.dataset.inp]) INP[t.dataset.inp](t); });
 document.addEventListener('change', e=>{ const t=e.target; if(t.dataset && t.dataset.chg && CHG[t.dataset.chg]) CHG[t.dataset.chg](t); });
 
+initJourney();
 initPractice();
 applyTheme();
 render();

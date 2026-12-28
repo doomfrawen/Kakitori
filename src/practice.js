@@ -1,5 +1,12 @@
 // Study controls shared by the phone and desktop layouts.
 const icons={
+  journey:'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',
+  pin:'<path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.8"/>',
+  arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  endless:'<path d="M12 12C8 6 2 5 2 12s6 6 10 0 10-7 10 0-6 6-10 0z"/>',
+  star:'<path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>',
+  target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  cup:'<path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5M8 21h8"/>',
   kana:'<path d="M4 6h14M10 3Q8 17 12 20M17 8Q12 20 6 20C.5 20 5 11 14 11C23 11 23 19 16 21"/>',
   verbs:'<path d="M12 6C10 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-8-1-10 1v14"/>',
   foundations:'<path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
@@ -108,7 +115,8 @@ function renderPractice(){
   const side=$('#practice');
   const previous=side.querySelector('.goal-bar div')?.style.width;
   const scroll=side.querySelector('.set-grid')?.scrollTop||0;
-  side.innerHTML=active==='settings'||R.focus?'':goalCard()+(kana && S.set.kmode!=='chart'?setCard():'');
+  document.body.classList.toggle('session',inLesson());
+  side.innerHTML=active==='settings'||R.focus||inLesson()?'':goalCard()+(active==='journey'?missionSide():'')+(kana && S.set.kmode!=='chart'?setCard():'');
   const bar=side.querySelector('.goal-bar div');
   if(bar && previous && !reducedMotion() && previous!==bar.style.width && bar.animate)
     bar.animate([{width:previous},{width:bar.style.width}],{duration:350,easing:'ease-out'});
@@ -164,18 +172,10 @@ function japaneseVoice(){
   return window.speechSynthesis?.getVoices().find(v=>/^ja(-|_|$)/i.test(v.lang) && v.localService);
 }
 function voiceButton(){
-  if(!japaneseVoice()) return '';
+  if(!japaneseVoice() && !CLIPS[kataToHira(C.item?.ch||'')] && !NATIVE?.hasJapaneseVoice?.()) return '';
   return `<button class="icon-btn" data-act="listen" title="${esc(t('practice.audio'))}" aria-label="${esc(t('practice.audio'))}">${icon('audio')}</button>`;
 }
-function speakKana(){
-  const voice=japaneseVoice();
-  if(!voice){ toast(t('practice.noaudio')); return; }
-  speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(C.item.s==='k'?C.item.ch:C.item.other);
-  utterance.lang='ja-JP'; utterance.voice=voice; utterance.rate=.85;
-  utterance.onerror=e=>{ if(!['interrupted','canceled'].includes(e.error)) toast(t('practice.noaudio')); };
-  speechSynthesis.speak(utterance);
-}
+function speakKana(){ playJourney(C.item.ch); }
 function practiceKey(e){
   if($('#options').open || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
     e.target.closest('input,textarea,select,[contenteditable],summary')) return;

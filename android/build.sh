@@ -19,7 +19,7 @@ rm -rf build && mkdir -p build/classes build/dex build/base
 "$BT/aapt2" compile --dir res -o build/res.zip
 
 # Java -> dex
-javac -source 8 -target 8 -bootclasspath "$AJ" -classpath "$AJ" -Xlint:-options -nowarn -d build/classes $(find src -name "*.java")
+javac -source 8 -target 8 -bootclasspath "$AJ:$BT/core-lambda-stubs.jar" -classpath "$AJ" -Xlint:-options -nowarn -d build/classes $(find src -name "*.java")
 "$BT/d8" --release --min-api 26 --lib "$AJ" --output build/dex $(find build/classes -name "*.class")
 
 # Test APK, for installing straight onto a phone
