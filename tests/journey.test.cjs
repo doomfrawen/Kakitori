@@ -31,11 +31,12 @@ afterEach(async()=>{
   await page?.close();
   assert.deepEqual(errors.splice(0),[]);
 });
-async function open(saved,options={}){
+async function open(saved,options={},initialPlayback){
   page=await browser.newPage({locale:'en-US',reducedMotion:'reduce',...options});
   page.setDefaultTimeout(4000);
   page.on('pageerror',err=>errors.push(err.message));
   page.on('console',msg=>{ if(msg.text().includes('Kakitori: missing text')) errors.push(msg.text()); });
+  if(initialPlayback!==undefined) await page.addInitScript(androidAudio,initialPlayback);
   await page.goto(url);
   if(saved){
     await page.evaluate(data=>localStorage.setItem('renshu-v1',JSON.stringify(data)),saved);
@@ -43,6 +44,54 @@ async function open(saved,options={}){
   }
   await page.evaluate(()=>document.fonts.ready);
 }
+// Exercise the real study UI with the read-only playback signal supplied by Android.
+function androidAudio(playing){
+  Object.defineProperty(window,'RENSHU_PLATFORM',{value:'android'});
+  window.checks=0;
+  window.playing=playing;
+  window.KakitoriNative={isMusicPlaying(){
+    window.checks++;
+    if(window.playing===null) throw Error('No audio service');
+    return window.playing;
+  }};
+}
+test('music notice on launch is localized, nonblocking and not repeated by lessons or replay',async()=>{
+  await open(null,{locale:'es-MX',viewport:{width:360,height:760}},true);
+  assert.match(await text('#toast.show'),/música/);
+  assert.equal(await page.locator('#toast').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  await action('begin');
+  await action('play');
+  await action('slow');
+  assert.equal(await text('.discovery .jglyph'),'い');
+  assert.equal(await page.evaluate(()=>window.checks),1);
+  await page.locator('#toast.show').waitFor({state:'detached'});
+  await action('pause');
+  await action('resume');
+  assert.equal(await count('#toast.show'),0);
+});
+test('quiet launch stays quiet until a practice start detects music before the first clip',async()=>{
+  await open(null,{},false);
+  assert.equal(await count('#toast.show'),0);
+  await page.evaluate(()=>{
+    window.playing=true;
+    window.checksAtPlay=[];
+    const play=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(){
+      window.checksAtPlay.push(window.checks);
+      return play.call(this);
+    };
+  });
+  assert.equal(await count('#toast.show'),0);
+  await action('begin');
+  assert.match(await text('#toast.show'),/Music/);
+  assert.deepEqual(await page.evaluate(()=>window.checksAtPlay),[2]);
+});
+test('unavailable Android audio service does not block practice or report a false alert',async()=>{
+  await open(null,{},null);
+  await action('begin');
+  assert.equal(await text('.discovery .jglyph'),'い');
+  assert.equal(await count('#toast.show'),0);
+});
 async function region(r){
   await click('.view-title [data-j=map]');
   assert.equal(await count('.stop-row'),8);

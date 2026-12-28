@@ -4,7 +4,7 @@ Learn Japanese through reading, listening and handwriting practice on your phone
 
 ## Start a Journey
 
-Kakitori 2.0.1 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
+Kakitori 2.0.2 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
 
 - Hear a character, type its reading, write it and find it in a word. The course includes 372 words, phrases and sentences with synthesized Japanese audio. Use **Slow** to replay a difficult phrase. For a single kana, **Slow ×2** plays the sound twice with a pause.
 - Pause a lesson with **×** and resume it on the same device. At the end, retry missed questions or take a **Boss battle**. Answer at least 80% correctly without hints to earn a passport stamp.
@@ -26,6 +26,8 @@ The interface and kana memory hints support English, Español, Français, Deutsc
 Open [Kakitori on GitHub Pages](https://doomfrawen.github.io/Kakitori/). On iPhone, open the page in Safari and tap **Share → Add to Home Screen**. The web app can work offline after the first successful load and cache installation.
 
 On Android 8.0 or later, install a signed `Kakitori.apk` from a trusted build. The app includes its lessons, fonts and Japanese audio. Listening works without a microphone, a separate voice download or a Kakitori account.
+
+On Android, if music is playing when you open Kakitori or start practice, a brief message lets you know the lesson may be harder to hear. It appears at most once per visit, requires no action and leaves your playback controls alone. Some apps don't label their audio, so other media can also trigger this message.
 
 ## Handwriting
 

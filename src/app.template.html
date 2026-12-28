@@ -752,8 +752,9 @@ async function connectRemote(){
 }
 document.addEventListener('visibilitychange', ()=>{
   chartPause(document.visibilityState==='hidden');
-  if(document.visibilityState==='hidden'){ if(rTimer) flushRemote(); if(G.timer) gsync(false); }
+  if(document.visibilityState==='hidden'){ musicNoticeShown=false; if(rTimer) flushRemote(); if(G.timer) gsync(false); }
   else {
+    checkStudyAudio();
     if(R.date!==today()) refreshActivity();
     if(syncOn() && Date.now()-G.lastTry>20000) gsync(true);
   }
@@ -1058,6 +1059,19 @@ function resetRuntime(){
 
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),2800); }
 
+// Check only on entry, before any automatic pronunciation. A quiet launch
+// leaves the notice available if music starts before a practice session.
+let musicNoticeShown=false;
+function checkStudyAudio(){
+  if(PLATFORM!=='android' || musicNoticeShown || document.hidden || !NATIVE?.isMusicPlaying) return;
+  if(Trip.spoken || (Trip.audio && !Trip.audio.paused) || performance.now()<Trip.audioUntil) return;
+  try{
+    if(!NATIVE.isMusicPlaying()) return;
+  }catch(_){ return; }
+  musicNoticeShown=true;
+  toast(tr('musicPlaying'));
+}
+
 function seg(name, opts, cur, cls=''){
   return `<div class="seg ${cls}" role="group">${opts.map(([val,label])=>`<button data-act="set" data-k="${name}" data-v="${val}" aria-pressed="${val===cur}">${cls==='modes'?icon(val):''}${label}</button>`).join('')}</div>`;
 }
@@ -1105,6 +1119,7 @@ function foundationToday(){
   return [...foundationDue(readings('Katakana'),6,now),...foundationDue(readings('Hiragana'),2,now),...mixed];
 }
 function foundationStart(q){
+  checkStudyAudio();
   F.queue=q; F.i=0; F.missed=[]; F.active=true; F.reveal=false; F.showImport=false; F.status='';
   render(); window.scrollTo(0,0);
 }
@@ -1423,6 +1438,7 @@ function chAccepts(c){ return [c.r, ...(CH_ALT[c.r]||[])]; }
 function chNorm(v){ return String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z]/g,''); }
 
 function chartStart(){
+  checkStudyAudio();
   const {cells, heads}=chartBuild(S.set.cscript, S.set.cset);
   cells.forEach(c=>{ c.st=''; });
   const idx=cells.map((_,i)=>i);
@@ -1926,7 +1942,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='2.0.1';
+  const ver='2.0.2';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
@@ -2192,6 +2208,7 @@ const ACT={
   set(b){
     const k=b.dataset.k, val=b.dataset.v;
     if(S.set[k]===val) return;
+    if(k==='kmode'||k==='vmode') checkStudyAudio();
     if(k==='kmode' && K.run) chartFinish('stopped');
     S.set[k]=val;
     if(k==='script'){ clearTimeout(Q.timer); W.item=null; C.item=null; Q.item=null; W.pin=null; }
@@ -2280,7 +2297,7 @@ const ACT={
     R.newBatch=[]; for(let i=start;i<S.verbs;i++) R.newBatch.push(i);
     save(); render(); window.scrollTo(0,0);
   },
-  startbatch(){ R.newBatch=null; L.key=null; render(); },
+  startbatch(){ checkStudyAudio(); R.newBatch=null; L.key=null; render(); },
   lflip(){ flipCard(L,'lgrade'); },
   lgrade(b){ grade(L.key, +b.dataset.g); const keys=[]; for(let i=0;i<S.verbs;i++) keys.push('vm:'+i); L.key=pickKey(keys, L.key, false); L.flipped=false; render(); },
   formtoggle(b){
@@ -2453,6 +2470,7 @@ document.addEventListener('click', e=>{
   if(foundations){ foundationAction(foundations.dataset.foundation); return; }
   const tab=e.target.closest('.tabs button');
   if(tab){
+    if(S.set.tab!==tab.dataset.tab && ['kana','verbs'].includes(tab.dataset.tab)) checkStudyAudio();
     stopJourneyAudio();
     if(inLesson() || (S.set.tab==='journey' && tab.dataset.tab==='journey')) journeyHome();
     if(S.set.tab!==tab.dataset.tab){
@@ -2474,6 +2492,7 @@ initJourney();
 initPractice();
 applyTheme();
 render();
+checkStudyAudio();
 nativeStudyPush();
 connectRemote();
 

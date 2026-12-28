@@ -8,6 +8,9 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,6 +38,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import org.json.JSONObject;
 
@@ -62,7 +66,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.1");
+        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.2");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -242,6 +246,29 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        /** A one-shot status check, with no audio focus, capture or background listener. */
+        @JavascriptInterface
+        public boolean isMusicPlaying() {
+            try {
+                AudioManager audio = getApplicationContext().getSystemService(AudioManager.class);
+                if (audio == null) return false;
+                boolean unclassified = false;
+                List<AudioPlaybackConfiguration> players = audio.getActivePlaybackConfigurations();
+                for (AudioPlaybackConfiguration player : players) {
+                    AudioAttributes attr = player.getAudioAttributes();
+                    int usage = attr.getUsage();
+                    if (usage != AudioAttributes.USAGE_MEDIA && usage != AudioAttributes.USAGE_UNKNOWN) continue;
+                    if (attr.getContentType() == AudioAttributes.CONTENT_TYPE_MUSIC) return true;
+                    if (attr.getContentType() == AudioAttributes.CONTENT_TYPE_UNKNOWN) unclassified = true;
+                }
+                // Some players omit their content type, and some devices omit the player list.
+                // Don't count explicitly labelled speech, movies, alarms or notifications.
+                return (unclassified || players.isEmpty()) && audio.isMusicActive();
+            } catch (RuntimeException unavailable) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public boolean hasJapaneseVoice() {
             JapaneseSpeech current = speech;

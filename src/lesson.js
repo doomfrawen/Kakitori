@@ -156,6 +156,7 @@ function pieces(jp){
 function enterTask(resume=false){
   const r=Trip.run,q=r.queue[r.i];
   if(!q) return completeRun();
+  if(resume || r.i===0) checkStudyAudio();
   Trip.writeTask=null;
   if(!resume){
     delete r.ink;

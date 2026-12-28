@@ -1,7 +1,7 @@
 // Each region has a series of small lessons. A stamp records a passed
 // assessment, independently of the longer-term, per-skill review schedule.
 const REGIONS=['Hokkaido','Tohoku','Kanto','Chubu','Kansai','Chugoku','Shikoku','Kyushu'];
-const Trip={page:'home',run:null,audio:null,started:0,writeTask:null};
+const Trip={page:'home',run:null,audio:null,audioUntil:0,started:0,writeTask:null};
 const TRIP_KEY='kakitori.lesson.v2';
 const TYPES=['discover','recognize','recall','listen','write','apply','study','meaning','build','choose','listenText','translate'];
 const WORDS=new Map();
@@ -39,6 +39,8 @@ function discardJourney(){
 }
 function stopJourneyAudio(){
   clearTimeout(Trip.replayTimer);
+  // A stopped WebView player can still appear in Android's playback snapshot briefly.
+  if(Trip.spoken || (Trip.audio && !Trip.audio.paused)) Trip.audioUntil=performance.now()+500;
   if(Trip.audio){ Trip.audio.pause(); Trip.audio=null; }
   if(Trip.spoken){ window.speechSynthesis?.cancel(); NATIVE?.stopJapanese?.(); Trip.spoken=false; }
 }
@@ -61,6 +63,7 @@ function playJourney(text,slow=false){
   }
   if(!voice) return local();
   const a=Trip.audio=new Audio('data:audio/mpeg;base64,'+voice);
+  a.addEventListener('ended',()=>{ Trip.audioUntil=performance.now()+500; });
   // A short mora is easier to distinguish on a second hearing. Use a
   // gentle slowdown with pitch preservation, and leave phrases intact.
   const repeat=slow && !!KBY[text];
