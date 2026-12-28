@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#EDF0EE</color>
-    <color name="surface">#FAFBFA</color>
+    <color name="paper">#F8F8FC</color>
+    <color name="surface">#FFFFFF</color>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:statusBarColor">@color/paper</item>

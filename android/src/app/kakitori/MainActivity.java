@@ -78,8 +78,8 @@ public class MainActivity extends Activity {
                 readAsset("index.html"), "text/html", "utf-8", null);
     }
 
-    private static final int PAPER_LIGHT = 0xFFEDF0EE, SURFACE_LIGHT = 0xFFFAFBFA;
-    private static final int PAPER_DARK = 0xFF10141B, SURFACE_DARK = 0xFF181E28;
+    private static final int PAPER_LIGHT = 0xFFF8F8FC, SURFACE_LIGHT = 0xFFFFFFFF;
+    private static final int PAPER_DARK = 0xFF161623, SURFACE_DARK = 0xFF212132;
 
     /**
      * The page fills the screen between two strips that sit under the status bar and the navigation bar.

@@ -3,7 +3,7 @@
 Each language module in i18n/ defines UI (dict), HINTS (dict kana -> text) and VERBS (85 meanings).
 English is the fallback, so a missing key shows English rather than breaking the page.
 """
-import importlib.util, json, pathlib, re, sys
+import base64, importlib.util, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).parent
 LANGS = [('en', 'en'), ('es', 'es'), ('fr', 'fr'), ('de', 'de'), ('hi', 'hi'), ('zh-Hans', 'zh_hans'), ('zh-Hant', 'zh_hant')]
@@ -25,6 +25,11 @@ def placeholders(s):
 
 def main():
     tpl = (ROOT / 'app.template.html').read_text(encoding='utf-8')
+    for marker, name in [('/*PRACTICE_JS*/', 'practice.js'), ('/*PRACTICE_CSS*/', 'practice.css'), ('<!--ART-->', 'art.svg')]:
+        assert tpl.count(marker) == 1, marker
+        tpl = tpl.replace(marker, (ROOT / name).read_text(encoding='utf-8'))
+    font = (ROOT / 'fonts/nunito-latin.woff2').read_bytes()
+    tpl = tpl.replace('/*NUNITO*/', base64.b64encode(font).decode('ascii'))
     en_data = json.loads((ROOT / 'i18n' / '_en_data.json').read_text(encoding='utf-8'))
     en = load('en')
     en_hints = getattr(en, 'HINTS', None) or en_data['hints']

@@ -8,15 +8,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(data:font/woff2;base64,/*NUNITO*/) format('woff2')}
 :root{
-  --paper:#EDF0EE; --surface:#FAFBFA; --sunk:#E0E5E2; --ink:#1A2130; --ink-2:#465063; --ink-3:#7A8496; --line:#CBD3CF;
+  --paper:#F8F8FC; --surface:#FFFFFF; --sunk:#ECECF5; --ink:#23243D; --ink-2:#555974; --ink-3:#686D87; --line:#E1E1EE;
   --grid:#79AC96; --grid-faint:#B9D6C9; --guide:#98A2B3;
-  --ai:#2B4878; --ai-ink:#FFFFFF; --ai-soft:#DCE4F1;
+  --ai:#6748D4; --ai-ink:#FFFFFF; --ai-soft:#F0ECFF;
   --pen:#C1372C; --pen-soft:#F5DDD9; --good:#2D6E44; --good-ink:#FFFFFF; --good-soft:#D8EADC; --warn:#B26A00;
-  --lv0-line:#7E8A85; --lv1:#9CB3DD; --lv1-ink:#1A2130; --lv2:#698AC7; --lv2-ink:#1A2130; --lv3:#2B4878; --lv3-ink:#FFFFFF;
+  --lv0-line:#7E8A85; --lv1:#E3DCFF; --lv1-ink:#23243D; --lv2:#B39CF9; --lv2-ink:#23243D; --lv3:#6748D4; --lv3-ink:#FFFFFF;
   --scrim:rgba(8,12,18,.5);
   --kana:"Klee One","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
-  --ui:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --ui:Nunito,"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -24,27 +25,27 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --paper:#10141B; --surface:#181E28; --sunk:#222A36; --ink:#E6E9EF; --ink-2:#AEB6C4; --ink-3:#7B8495; --line:#2B3442;
+    --paper:#161623; --surface:#212132; --sunk:#2D2D42; --ink:#E6E9EF; --ink-2:#AEB6C4; --ink-3:#7B8495; --line:#3D3C54;
     --grid:#4E8471; --grid-faint:#2C4A40; --guide:#5B6577;
-    --ai:#93ACE2; --ai-ink:#0E1420; --ai-soft:#223150;
+    --ai:#BEA8FF; --ai-ink:#151327; --ai-soft:#372E57;
     --pen:#F0796C; --pen-soft:#3A2225; --good:#7DC28F; --good-ink:#0E1A12; --good-soft:#1C3024; --warn:#E3A23B;
-    --lv0-line:#56637A; --lv1:#344F81; --lv1-ink:#E6E9EF; --lv2:#5A84D4; --lv2-ink:#0E1420; --lv3:#B8D2FF; --lv3-ink:#0E1420;
+    --lv0-line:#56637A; --lv1:#443577; --lv1-ink:#E6E9EF; --lv2:#9781EA; --lv2-ink:#151327; --lv3:#CBBBFF; --lv3-ink:#151327;
     --scrim:rgba(0,0,0,.6);
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --paper:#10141B; --surface:#181E28; --sunk:#222A36; --ink:#E6E9EF; --ink-2:#AEB6C4; --ink-3:#7B8495; --line:#2B3442;
+  --paper:#161623; --surface:#212132; --sunk:#2D2D42; --ink:#E6E9EF; --ink-2:#AEB6C4; --ink-3:#7B8495; --line:#3D3C54;
   --grid:#4E8471; --grid-faint:#2C4A40; --guide:#5B6577;
-  --ai:#93ACE2; --ai-ink:#0E1420; --ai-soft:#223150;
+  --ai:#BEA8FF; --ai-ink:#151327; --ai-soft:#372E57;
   --pen:#F0796C; --pen-soft:#3A2225; --good:#7DC28F; --good-ink:#0E1A12; --good-soft:#1C3024; --warn:#E3A23B;
-  --lv0-line:#56637A; --lv1:#344F81; --lv1-ink:#E6E9EF; --lv2:#5A84D4; --lv2-ink:#0E1420; --lv3:#B8D2FF; --lv3-ink:#0E1420;
+  --lv0-line:#56637A; --lv1:#443577; --lv1-ink:#E6E9EF; --lv2:#9781EA; --lv2-ink:#151327; --lv3:#CBBBFF; --lv3-ink:#151327;
   --scrim:rgba(0,0,0,.6);
   color-scheme:dark;
 }
-:root:lang(zh-Hans){--ui:"PingFang SC","Noto Sans SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif}
-:root:lang(zh-Hant){--ui:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
-:root:lang(hi){--ui:"Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI","Mangal",system-ui,sans-serif}
+:root:lang(zh-Hans){--ui:Nunito,"PingFang SC","Noto Sans SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif}
+:root:lang(zh-Hant){--ui:Nunito,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+:root:lang(hi){--ui:Nunito,"Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI","Mangal",system-ui,sans-serif}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0}
@@ -56,19 +57,6 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 @supports (-webkit-touch-callout:none){input,textarea{font-size:16px!important}}
 [lang="ja"]{font-family:var(--kana)}
 :focus-visible{outline:2px solid var(--ai);outline-offset:2px}
-.app{max-width:560px;margin:0 auto;padding:0 16px calc(88px + env(safe-area-inset-bottom,0px))}
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 16px 8px;margin:0 -16px}
-.brand{display:flex;align-items:baseline;gap:8px}
-.brand-jp{font-size:22px;font-weight:600}
-.brand-en{font-size:14px;color:var(--ink-2)}
-.today{font-size:13px;color:var(--ink-2);text-align:right}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabs button{border:0;background:none;padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--ink-3);min-height:58px;position:relative}
-.tab-glyph{font-size:19px;line-height:1.35}
-.tabs button[aria-current="page"]{color:var(--ai)}
-.tabs button[aria-current="page"] .tab-glyph{font-weight:600}
-.tabs button[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--ai);border-radius:2px}
-
 .seg{display:inline-flex;background:var(--sunk);border-radius:12px;padding:3px;gap:2px;max-width:100%}
 .seg button{border:0;background:transparent;border-radius:9px;padding:6px 12px;font-size:14px;color:var(--ink-2);min-height:36px;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 0 0 1px var(--line)}
@@ -120,8 +108,6 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .mchip.bad span{color:var(--pen)}
 .seg.small button{font-size:13px;padding:4px 10px;min-height:32px}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0}
-.rows-btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:42px;padding:0 12px;display:inline-flex;gap:8px;align-items:center;font-size:14px}
-.rows-btn .rows-sum{font-size:17px;letter-spacing:.08em}
 .muted{color:var(--ink-2)}
 .rows-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
 .rows-panel h3{font-size:13px;font-weight:500;color:var(--ink-2);margin:0 0 6px}
@@ -168,23 +154,6 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .feedback.off{color:var(--pen)}
 .actions{display:flex;gap:10px}
 .actions .btn{flex:1}
-
-.flash{display:block;width:100%;border:0;padding:0;background:none;perspective:1200px;margin-top:12px;text-align:center}
-.flash-inner{position:relative;height:min(48vh,330px);transition:transform .45s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
-.flash.flipped .flash-inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--surface);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:6px}
-.face.back{transform:rotateY(180deg)}
-.face .corner{position:absolute;top:10px;left:14px;font-size:13px;color:var(--ink-3)}
-.glyph{font-size:clamp(108px,30vw,156px);line-height:1}
-.glyph.sm{font-size:64px}
-.sound-big{font-size:40px;font-weight:700;line-height:1.1}
-.mn{margin:6px 0 0;color:var(--ink-2);font-size:15px;max-width:34ch}
-.other{margin:4px 0 0;font-size:14px;color:var(--ink-3)}
-.other [lang="ja"]{font-size:20px;color:var(--ink)}
-.tap-note{text-align:center;color:var(--ink-3);font-size:14px;margin:10px 0 0}
-.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.grades .btn{flex-direction:column;gap:0;line-height:1.2;min-height:54px;padding:0 6px}
-.grades small{font-size:12px;font-weight:400;opacity:.8}
 
 .qcard{background:var(--surface);border:1px solid var(--line);border-radius:6px;min-height:min(30vh,220px);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:12px;padding:16px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -294,7 +263,6 @@ details.rules .scroll-x{margin:0 -14px;padding:0 14px}
 .switch{display:flex;gap:10px;align-items:center;min-height:44px}
 .switch input{width:20px;height:20px;accent-color:var(--ai)}
 .credit{font-size:13px;color:var(--ink-3);margin:4px 0 0}
-.top-r{display:flex;align-items:center;gap:10px}
 .gear{flex:none;width:44px;height:44px;margin-right:-8px;border:0;border-radius:50%;background:transparent;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center}
 .gear svg{width:22px;height:22px}
 .gear[aria-pressed="true"]{background:var(--ai-soft);color:var(--ai)}
@@ -391,22 +359,32 @@ details.rules .scroll-x{margin:0 -14px;padding:0 14px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .measure{position:absolute;width:0;height:0;overflow:hidden;visibility:hidden}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/*PRACTICE_CSS*/
 </style>
 </head>
 <body>
+<!--ART-->
+<header class="top">
+  <div class="top-inner">
+    <div id="brand" class="brand"></div>
+    <nav class="tabs" aria-label="Sections" data-i18n-aria="nav.sections">
+      <button data-tab="kana"><span data-i18n="tab.kana">Kana</span></button>
+      <button data-tab="verbs"><span data-i18n="tab.verbs">Verbs</span></button>
+      <button data-tab="foundations"><span data-i18n="tab.basics">Basics</span></button>
+      <button data-tab="progress"><span data-i18n="tab.progress">Progress</span></button>
+    </nav>
+    <div class="top-r">
+      <div id="today"></div>
+      <button class="gear" id="gear" data-act="settings" data-i18n-aria="settings" aria-pressed="false"></button>
+    </div>
+  </div>
+</header>
 <div class="app">
-  <header class="top">
-    <div class="brand" id="brand"><span class="brand-jp" lang="ja">書き取り</span><span class="brand-en">Kakitori</span></div>
-    <div class="top-r"><div class="today" id="today"></div><button class="gear" id="gear" data-act="settings" aria-label="Settings" data-i18n-aria="settings" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
-  </header>
   <main id="view"></main>
+  <aside id="practice"></aside>
 </div>
-<nav class="tabs" aria-label="Sections" data-i18n-aria="nav.sections">
-  <button data-tab="kana"><span class="tab-glyph" lang="ja" aria-hidden="true">かな</span><span data-i18n="tab.kana">Kana</span></button>
-  <button data-tab="verbs"><span class="tab-glyph" lang="ja" aria-hidden="true">動詞</span><span data-i18n="tab.verbs">Verbs</span></button>
-  <button data-tab="foundations"><span class="tab-glyph" lang="ja" aria-hidden="true">基礎</span><span>Basics</span></button>
-  <button data-tab="progress"><span class="tab-glyph" lang="ja" aria-hidden="true">記録</span><span data-i18n="tab.progress">Progress</span></button>
-</nav>
+<dialog id="options" aria-labelledby="option-title"></dialog>
+<div class="sr" role="status" id="announce"></div>
 <div id="sheet-root"></div>
 <div id="tour-root"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -679,6 +657,8 @@ function rom(kana, wrap=true){ if(!S.set.romaji) return ''; const r=toRomaji(kan
 function J(s){ return ja(s) + (S.set.romaji ? ` <span class="rom">(${esc(toRomaji(s))})</span>` : ''); }
 function dayStr(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function today(){ return dayStr(new Date()); }
+function calendarDay(offset){ const d=new Date(); d.setDate(d.getDate()+offset); return d; }
+function yesterday(){ return dayStr(calendarDay(-1)); }
 
 /* ================= State & sync ================= */
 const PRIVACY_URL = 'https://doomfrawen.github.io/Kakitori/privacy.html';
@@ -688,9 +668,10 @@ const NATIVE = window.KakitoriNative || null;
 const HAS_REM = PLATFORM==='android' && !!NATIVE && typeof NATIVE.setReminder==='function';
 let nsTimer=null;
 const LS='renshu-v1';
+const GOALS=[5,10,15,20,30,50,100];
 function freshState(){
   return {v:1, t:0, srs:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
-    set:{tab:'kana', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
+    set:{goal:20, tab:'kana', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
       readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3', corder:'shuffle'}};
 }
 function migrate(o){
@@ -698,6 +679,7 @@ function migrate(o){
   const s=Object.assign(f,o);
   s.set=Object.assign(freshState().set, o.set||{});
   s.day=Object.assign(freshState().day, o.day||{});
+  if(!GOALS.includes(s.set.goal)) s.set.goal=20;
   s.srs=o.srs||{}; s.recent=o.recent||{}; s.off=Array.isArray(o.off)?o.off:[];
   s.chart=(o.chart && typeof o.chart==='object')?o.chart:{};
   return s;
@@ -756,7 +738,10 @@ async function connectRemote(){
 document.addEventListener('visibilitychange', ()=>{
   chartPause(document.visibilityState==='hidden');
   if(document.visibilityState==='hidden'){ if(rTimer) flushRemote(); if(G.timer) gsync(false); }
-  else if(syncOn() && Date.now()-G.lastTry>20000) gsync(true);
+  else {
+    if(R.date!==today()) refreshActivity();
+    if(syncOn() && Date.now()-G.lastTry>20000) gsync(true);
+  }
 });
 
 /* ================= Merging progress from two devices ================= */
@@ -777,6 +762,7 @@ function mergeStates(a, b){
   const da=a.day||{}, dbb=b.day||{};
   if(pd(da.date)===pd(dbb.date)) o.day={date:da.date||'', count:Math.max(da.count||0, dbb.count||0), streak:Math.max(da.streak||0, dbb.streak||0)};
   else o.day=Object.assign({}, pd(da.date)>pd(dbb.date)?da:dbb);
+  o.day.history=weekHistory(da,dbb);
   o.t=Math.max(a.t||0, b.t||0);
   o.chart=Object.assign({}, a.chart||{});
   for(const k in (b.chart||{})){ if(chBetter(b.chart[k], o.chart[k])) o.chart[k]=b.chart[k]; }
@@ -922,7 +908,7 @@ async function gsync(full){
           const merged = remote ? mergeStates(S, remote) : S;
           if(remote && !sameProgress(merged, S)){
             S=merged; writeLocal(); queueRemote();
-            renderToday(); if(S.set.tab==='progress') render();
+            refreshActivity();
           }
           if(!remote || !sameProgress(merged, remote)) await remoteWrite(merged);
           G.pushed=canon(progressOf(merged));
@@ -971,44 +957,86 @@ function ivLabel(m){ if(m<60) return tn('iv.min', m); if(m<1440) return tn('iv.h
 // Longest gap allowed between reviews, in minutes (0 = no limit). Set in Settings → Review schedule.
 const GAP_OPTS=[0,1440,4320,10080,20160,43200];
 function capIv(m){ const c=+S.set.maxGap||0; return c ? Math.min(m, c) : m; }
-function nextIv(key, g){ const s=S.srs[key]; const b=s?s.b:0; if(g===0) return IV[0]; return capIv(IV[Math.min(IV.length-1, b+g)]); }
+// Once a card is familiar, extra practice before its due date shouldn't
+// keep increasing the interval. Misses always schedule a short retry.
+function practicingAhead(s,g){ return g>0 && s && s.b>=2 && s.d>Date.now(); }
+function nextIv(key, g){
+  const s=S.srs[key];
+  if(practicingAhead(s,g)) return Math.ceil((s.d-Date.now())/60000);
+  return g===0?IV[0]:capIv(IV[Math.min(IV.length-1, (s?.b||0)+g)]);
+}
 function gradeCore(key, g){
   const s=S.srs[key]||{b:0,d:0,n:0,c:0};
   s.n++; if(g>0) s.c++;
-  s.b = g===0 ? 0 : Math.min(IV.length-1, s.b+g);
-  s.d = Date.now()+capIv(IV[s.b])*60000;
+  if(!practicingAhead(s,g)){
+    s.b = g===0 ? 0 : Math.min(IV.length-1, s.b+g);
+    s.d = Date.now()+capIv(IV[s.b])*60000;
+  }
   S.srs[key]=s; tickDay();
 }
-function grade(key, g){ gradeCore(key, g); save(); }
+function grade(key, g){
+  const wasLocked=S.set.readFirst && key.startsWith('kr:') && !writeOpen(KBY[key.slice(3)]);
+  gradeCore(key,g);
+  R.combo=g?(R.combo||0)+1:0;
+  if(wasLocked && level(key)>=2 && !R.unlocked){
+    R.unlocked=true; toast(t('practice.unlock',{kana:key.slice(3)}));
+  } else if(R.combo && R.combo%5===0) toast(t('practice.combo',{n:R.combo}));
+  save();
+}
+// Retain only aggregate activity for this week. As for S.day, two devices
+// with the same date contribute the larger count, never their sum.
+function weekHistory(...days){
+  const counts={};
+  for(let i=1; i<=6; i++){
+    const date=dayStr(calendarDay(-i));
+    const n=Math.max(0,...days.map(d=>d.date===date?d.count:(d.history?.[date]||0)));
+    if(n) counts[date]=n;
+  }
+  return counts;
+}
 function tickDay(){
-  const t=today();
-  if(S.day.date!==t){
-    const y=dayStr(new Date(Date.now()-864e5));
-    S.day.streak = (S.day.date===y) ? (S.day.streak||0)+1 : 1;
-    S.day.date=t; S.day.count=0;
+  const date=today();
+  if(S.day.date!==date){
+    S.day={date, count:0, history:weekHistory(S.day), streak:S.day.date===yesterday()?(S.day.streak||0)+1:1};
   }
   S.day.count++;
+  if(S.day.count===S.set.goal) R.celebrate=true;
 }
+// Only this aggregate activity count belongs in the synced state.
+function countBasicReview(){ R.combo=0; tickDay(); save(); }
+
+// Balance extra practice separately from long-term review intervals. A
+// fixed set of weak cards must not crowd out the rest of a familiar deck.
+const extraRounds=new Map();
 function pickKey(keys, avoid, randomFresh){
   const now=Date.now(); let c=keys.filter(k=>k!==avoid); if(!c.length) c=keys;
   const due=[], fresh=[], later=[];
   for(const k of c){ const s=S.srs[k]; if(!s) fresh.push(k); else if(s.d<=now) due.push(k); else later.push(k); }
   if(due.length){ due.sort((a,b)=>S.srs[a].d-S.srs[b].d); return rnd(due.slice(0,3)); }
   if(fresh.length) return randomFresh ? rnd(fresh) : fresh[0];
-  later.sort((a,b)=>(S.srs[a].b-S.srs[b].b)||(S.srs[a].d-S.srs[b].d));
-  return rnd(later.slice(0,Math.min(4,later.length)));
+  const rounds=k=>extraRounds.get(k)||0;
+  const least=Math.min(...later.map(rounds));
+  const pool=later.filter(k=>rounds(k)===least);
+  pool.sort((a,b)=>(S.srs[a].b-S.srs[b].b)||(S.srs[a].d-S.srs[b].d));
+  const key=rnd(pool.slice(0,4));
+  extraRounds.set(key,least+1);
+  return key;
 }
 function level(key){ const s=S.srs[key]; if(!s) return 0; if(s.b>=4) return 3; if(s.b>=2) return 2; return 1; }
 
 /* ================= Runtime ================= */
 const W={}, C={}, Q={}, L={}, D={};
-const R={rowsOpen:false, newBatch:null, query:'', open:null, resetArm:false, bk:null, bkCode:'', sheet:null, sheetAnim:0, sheetFrom:null, tour:null, tourAnim:0, tourFrom:null, prevTab:'kana', remErr:'', remBusy:false, syncSetup:'', syncErr:'', ghRepo:'', ghTok:'', gsOffArm:false};
-function resetRuntime(){ [W,C,Q,L,D].forEach(o=>{ for(const k in o){ if(k!=='ro' && k!=='timer') delete o[k]; } }); clearTimeout(Q.timer); R.newBatch=null; }
+const R={focus:false, newBatch:null, query:'', open:null, resetArm:false, bk:null, bkCode:'', sheet:null, sheetAnim:0, sheetFrom:null, tour:null, tourAnim:0, tourFrom:null, prevTab:'kana', remErr:'', remBusy:false, syncSetup:'', syncErr:'', ghRepo:'', ghTok:'', gsOffArm:false};
+function resetRuntime(){
+  extraRounds.clear(); clearTimeout(Q.timer);
+  [W,C,Q,L,D].forEach(o=>{ for(const k in o){ if(k!=='ro' && k!=='timer') delete o[k]; } });
+  R.newBatch=null; R.combo=0; R.unlocked=false; R.celebrate=false;
+}
 
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),2800); }
 
 function seg(name, opts, cur, cls=''){
-  return `<div class="seg ${cls}" role="group">${opts.map(([val,label])=>`<button data-act="set" data-k="${name}" data-v="${val}" aria-pressed="${val===cur}">${label}</button>`).join('')}</div>`;
+  return `<div class="seg ${cls}" role="group">${opts.map(([val,label])=>`<button data-act="set" data-k="${name}" data-v="${val}" aria-pressed="${val===cur}">${cls==='modes'?icon(val):''}${label}</button>`).join('')}</div>`;
 }
 
 /* General-purpose cards only. The optional personal pack is local-only, never synced. */
@@ -1053,74 +1081,114 @@ function foundationToday(){
   const readings=group=>c.filter(x=>x.deck===group+' pairs & words').concat(c.filter(x=>x.deck===group&&x.personal));
   return [...foundationDue(readings('Katakana'),6,now),...foundationDue(readings('Hiragana'),2,now),...mixed];
 }
-function foundationStart(q){F.queue=q; F.i=0; F.active=true; F.reveal=false;F.status='';render();}
+function foundationStart(q){
+  F.queue=q; F.i=0; F.missed=[]; F.active=true; F.reveal=false; F.showImport=false; F.status='';
+  render(); window.scrollTo(0,0);
+}
+// Keep the selected deck even after a round spent revisiting missed cards.
+function foundationRound(){
+  const limit=F.source==='today'?12:10;
+  let pool=FOUNDATION_CARDS;
+  if(F.source==='personal') pool=F.pack.filter(c=>c.deck===F.personal).map(c=>({...c,personal:true}));
+  if(F.source==='deck') pool=pool.filter(c=>c.deck===F.deck);
+  const due=F.source==='today'?foundationToday():foundationDue(shuffle(pool),limit,Date.now());
+  if(due.length) return due;
+  // Extra practice leaves future review dates in place for correct responses.
+  const previous=new Set(F.queue.map(foundationId));
+  return shuffle(pool).sort((a,b)=>Number(previous.has(foundationId(a)))-Number(previous.has(foundationId(b)))).slice(0,limit);
+}
 function foundationButton(action,label,style=''){ return '<button class="btn '+style+'" data-foundation="'+action+'">'+esc(label)+'</button>'; }
 function renderFoundations(v){
-  const deckNames=[...new Set(FOUNDATION_CARDS.map(c=>c.deck))];
-  const privateNames=[...new Set(F.pack.map(c=>c.deck))];
-  const c=F.queue[F.i];
   if(F.active){
-    const response=F.reveal&&c ? `<div class="set-sec">
-      <h2>${esc(c.answer)}</h2><p lang="ja">${esc(c.kana===c.answer?'':c.kana)}</p><p>${esc(c.romaji)}</p>
-      <p class="note">${esc(c.note||'')}</p>
-      <div class="bk-actions">${foundationButton('again','Again')}${foundationButton('remembered','Got it','primary')}</div></div>` : '';
-    v.innerHTML=`<section class="set-sec">${foundationButton('home','Back','small ghost')}
-      <p class="note">${c?esc(c.deck)+' · '+(F.i+1)+' / '+F.queue.length:''}</p>
-      <h2>${c?esc(c.prompt):(F.queue.length?'Round complete':'No cards due in this round')}</h2>
-      ${c&&!F.reveal?`<p class="note">${c.mode==='read'?'Say the reading before you look.':'Try the Japanese before you look.'}</p>${foundationButton('reveal','Reveal answer','primary')}`:response}</section>`;
+    const c=F.queue[F.i], total=F.queue.length;
+    let content;
+    if(!c){
+      content=`<h2>${esc(t(total?'basics.done':'basics.clear'))}</h2>
+        ${total?`<p class="note">${esc(t('basics.score',{n:total-F.missed.length,total}))}</p>`:''}
+        <div class="bk-actions">
+          ${F.missed.length?foundationButton('retry',t('basics.retry')):''}
+          ${foundationButton('next',t('basics.next'),'primary')}
+        </div>`;
+    } else {
+      const response=F.reveal?`<div class="basic-answer">
+        <h2>${esc(c.answer)}</h2>
+        ${c.kana!==c.answer?`<p lang="ja">${esc(c.kana)}</p>`:''}
+        ${S.set.romaji?`<p class="rom">${esc(c.romaji)}</p>`:''}
+        ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
+        <div class="bk-actions">${foundationButton('again',t('grade.again'),'bad')}${foundationButton('remembered',t('gotit'),'primary')}</div>
+      </div>`:`<p class="note">${esc(t(c.mode==='read'?'basics.read':'basics.say'))}</p>
+        <div class="bk-actions">${foundationButton('reveal',t('practice.flip'),'primary wide')}</div>`;
+      content=`<p class="note">${esc(c.deck)} · ${F.i+1} / ${total}</p>
+        <progress max="${total}" value="${F.i}" aria-label="${esc(t('tab.progress'))}"></progress>
+        <h2>${esc(c.prompt)}</h2>${response}`;
+    }
+    v.innerHTML=`<section class="set-sec basic-round">${foundationButton('home',t('back'),'small ghost')}
+      <div aria-live="polite">${content}</div></section>`;
     return;
   }
-  const imp=F.showImport?`<div class="set-sec"><label for="foundation-pack">Paste study-pack JSON</label>
+  const deckNames=[...new Set(FOUNDATION_CARDS.map(c=>c.deck))];
+  const privateNames=[...new Set(F.pack.map(c=>c.deck))];
+  const imp=F.showImport?`<div class="basic-import"><label for="foundation-pack">${esc(t('basics.paste'))}</label>
     <textarea id="foundation-pack" class="bk" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-    <p class="note">Importing replaces the pack on this device. Ratings for matching cards are kept. The pack and its ratings are not sent to sync.</p>
-    <div class="bk-actions">${foundationButton('import','Save pasted pack','primary')}${typeof NATIVE?.chooseStudyPack==='function'?foundationButton('pick','Choose JSON file'):''}${foundationButton('close-import','Cancel')}</div></div>`:'';
-  function opts(names){return names.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');}
-  v.innerHTML=`<section class="set-sec">
-    <h2>Japanese basics</h2><p class="note">Start with katakana, then hiragana and everyday words. No timer.</p>
-    <div class="bk-actions">${foundationButton('today','Today','primary')}${foundationButton('quick','Quick check')}</div>
-    <label for="foundation-deck">Built-in deck</label>
-    <div class="field-row"><select id="foundation-deck">${opts(deckNames)}</select>${foundationButton('deck','Practice')}</div>
-    ${privateNames.length?`<label for="foundation-personal">Personal deck</label><div class="field-row"><select id="foundation-personal">${opts(privateNames)}</select>${foundationButton('personal','Practice')}</div>`:''}
-    <div class="bk-actions">${foundationButton('show-import','Import personal study pack','small ghost')}</div>
-    <p class="note" role="status">${esc(F.status)}</p>${imp}
+    <p class="note">${esc(t('basics.note'))}</p>
+    <div class="bk-actions">${foundationButton('import',t('basics.save'),'primary')}${typeof NATIVE?.chooseStudyPack==='function'?foundationButton('pick',t('basics.file')):''}${foundationButton('close-import',t('basics.cancel'))}</div></div>`
+    :`<div class="bk-actions">${foundationButton('show-import',t('basics.import'),'small ghost')}</div>`;
+  function options(names,current){ return names.map(x=>`<option value="${esc(x)}"${x===current?' selected':''}>${esc(x)}</option>`).join(''); }
+  v.innerHTML=`<section class="set-sec basic-home">
+    <h2>${esc(t('basics.title'))}</h2><p class="note">${esc(t('basics.intro'))}</p>
+    <div class="bk-actions">${foundationButton('today',t('prog.today'),'primary')}${foundationButton('quick',t('basics.quick'))}</div>
+    <label for="foundation-deck">${esc(t('basics.built'))}</label>
+    <div class="field-row"><select class="sel" id="foundation-deck">${options(deckNames,F.deck)}</select>${foundationButton('deck',t('basics.practice'))}</div>
+    ${privateNames.length?`<label for="foundation-personal">${esc(t('basics.personal'))}</label><div class="field-row"><select class="sel" id="foundation-personal">${options(privateNames,F.personal)}</select>${foundationButton('personal',t('basics.practice'))}</div>`:''}
+    ${imp}<p class="note" role="status">${esc(F.status)}</p>
     </section>`;
 }
 function foundationImport(raw){
   try{
     const pack=foundationParse(raw.replace(/^\uFEFF/,''));
     localStorage.setItem(FOUNDATION_PACK_KEY,JSON.stringify({schema_version:1,cards:pack}));
-    F.pack=pack;F.showImport=false;F.status=pack.length+' personal cards imported.';
-    render();
+    F.pack=pack; F.showImport=false; F.status=t('basics.imported',{n:pack.length});
   }catch(e){
-    const status=$('#view [role="status"]');
-    if(status) status.textContent='Could not save that study pack. Nothing was replaced.';
+    const status=$('.basic-home [role="status"]');
+    if(status) status.textContent=t('basics.error');
+    return;
   }
+  render();
 }
 window.kakitoriImportStudyPack=raw=>{
   if(S.set.tab==='foundations'&&F.showImport&&typeof raw==='string') foundationImport(raw);
 };
 function foundationAction(act){
   const now=Date.now(),c=F.queue[F.i];
-  if(act==='today') return foundationStart(foundationToday());
-  if(act==='quick') return foundationStart(['kp-01','kp-02','kp-07','kp-08','hp-01','hp-02','ev-02','wd-03','mo-04','cl-01'].map(id=>FOUNDATION_CARDS.find(x=>x.id===id)).filter(Boolean));
-  if(act==='deck') return foundationStart(FOUNDATION_CARDS.filter(x=>x.deck===$('#foundation-deck').value));
-  if(act==='personal') return foundationStart(F.pack.filter(x=>x.deck===$('#foundation-personal').value).map(x=>({...x,personal:true})));
-  if(act==='home'){F.active=false;render();return;}
+  if(['today','quick','deck','personal'].includes(act)){
+    F.source=act;
+    if(act==='today') return foundationStart(foundationToday());
+    if(act==='quick') return foundationStart(['kp-01','kp-02','kp-07','kp-08','hp-01','hp-02','ev-02','wd-03','mo-04','cl-01'].map(id=>FOUNDATION_CARDS.find(x=>x.id===id)).filter(Boolean));
+    F[act]=$('#foundation-'+act).value;
+    return foundationStart(foundationRound());
+  }
+  if(act==='next') return foundationStart(foundationRound());
+  if(act==='retry') return foundationStart(F.missed.slice());
+  if(act==='home'){F.active=false;render();window.scrollTo(0,0);return;}
   if(act==='show-import'||act==='close-import'){F.showImport=act==='show-import';F.status='';render();return;}
   if(act==='pick'&&typeof NATIVE?.chooseStudyPack==='function') { NATIVE.chooseStudyPack(); return; }
   if(act==='import') { foundationImport($('#foundation-pack').value); return; }
   if(!c||!F.active)return;
   if(act==='reveal'){F.reveal=true;render();return;}
   if(!F.reveal||(act!=='again'&&act!=='remembered'))return;
-  const id=foundationId(c),old=F.review[id],ok=act==='remembered';
-  if(!ok) F.review[id]={n:0,due:now};
-  else if(!old||old.due<=now){
+  const id=foundationId(c),old=F.review[id];
+  if(act==='again'){
+    F.missed.push(c);
+    F.review[id]={n:0,due:now};
+  } else if(!old||old.due<=now){
     const n=Math.min(5,(old?.n||0)+1);
     F.review[id]={n,due:now+[1,3,7,14,30][n-1]*86400000};
   }
-  try{localStorage.setItem(FOUNDATION_REVIEW_KEY,JSON.stringify(F.review));}catch(e){toast('Progress is available only until you close the app.');}
-  F.i++;F.reveal=false;render();
+  try{localStorage.setItem(FOUNDATION_REVIEW_KEY,JSON.stringify(F.review));}catch(e){toast(t('basics.temp'));}
+  F.i++; F.reveal=false; countBasicReview(); render(); window.scrollTo(0,0);
 }
+
+/*PRACTICE_JS*/
 
 /* ================= Render shell ================= */
 function render(){
@@ -1134,9 +1202,19 @@ function render(){
   else if(S.set.tab==='settings') renderSettings(v);
   else if(S.set.tab==='foundations') renderFoundations(v);
   else renderProgress(v);
+  renderPractice();
+  if(R.celebrate){
+    R.celebrate=false; toast(t('goal.reached'));
+    document.querySelectorAll('.goal-card,#today').forEach(el=>el.classList.add('celebrate'));
+  }
 }
-const BRAND_HTML='<span class="brand-jp" lang="ja">書き取り</span><span class="brand-en">Kakitori</span>';
+const BRAND_HTML='<svg viewBox="0 0 96 84" aria-hidden="true"><use href="#kitsune"/></svg><span>Kakitori</span>';
+function refreshActivity(){
+  if(S.set.tab==='progress') render();
+  else { renderToday(); renderPractice(); }
+}
 function renderToday(){
+  R.date=today();
   const inSet=S.set.tab==='settings';
   const brand=$('#brand');
   const mode=(inSet?'s':'b')+LANG;
@@ -1147,11 +1225,13 @@ function renderToday(){
       : BRAND_HTML;
   }
   $('#gear').setAttribute('aria-pressed', inSet);
-  const isToday=S.day.date===today();
-  const y=dayStr(new Date(Date.now()-864e5));
-  const streak=(isToday||S.day.date===y)?S.day.streak:0;
-  const n=isToday?S.day.count:0;
-  $('#today').innerHTML = esc(tn('today.reviewed', n)) + (streak>1 ? '<br>'+esc(tn('today.streak', streak)) : '');
+  const streak=(S.day.date===today()||S.day.date===yesterday())?Number(S.day.streak)||0:0;
+  const n=reviewCount(), label=tn('today.streak',streak);
+  $('#today').classList.remove('celebrate');
+  $('#today').innerHTML = `<span class="streak" aria-label="${esc(label)}" title="${esc(label)}">${flame}<b>${streak}</b><span>${esc(label)}</span></span>
+    <button class="mini-goal" data-act="goal" aria-label="${esc(t('goal.edit')+' · '+tn('today.reviewed',n))}">
+      <span class="ring" style="--progress:${Math.min(n/S.set.goal,1)*100}%"></span>${n}/${S.set.goal}
+    </button>`;
 }
 
 /* ================= Kana ================= */
@@ -1160,27 +1240,16 @@ function kanaPool(){ const sc=S.set.script; return KANA.filter(it=>S.set.rows.in
 function writeOpen(it){ return !S.set.readFirst || level('kr:'+it.ch)>=2 || !!S.srs['kw:'+it.ch] || W.pin===it.ch; }
 function writePool(){ return kanaPool().filter(writeOpen); }
 function rowLabel(row){ return [...(S.set.script==='k'?row.k:row.h)][0]; }
-function rowsSummary(){
-  const ids=ROWS.filter(r=>S.set.rows.includes(r.id));
-  if(!ids.length) return esc(t('rows.none'));
-  if(ids.length===ROWS.length) return esc(t('rows.all'));
-  const labels=ids.slice(0,5).map(rowLabel).join(' ');
-  return labels + (ids.length>5?` +${ids.length-5}`:'');
-}
 function renderKana(v){
   const pool=kanaPool();
-  const modes=seg('kmode',[['write',t('mode.write')],['cards',t('mode.cards')],['quiz',t('mode.quiz')],['chart',t('mode.chart')]],S.set.kmode,'modes');
-  if(S.set.kmode==='chart'){ v.innerHTML=`${modes}<div id="stage"></div>`; renderChart($('#stage')); return; }
-  v.innerHTML = `
-    ${modes}
-    <div class="bar">
-      ${seg('script',[['h',t('script.h')],['k',t('script.k')],['b',t('script.b')]],S.set.script,'small')}
-      <button class="rows-btn" data-act="rows" aria-expanded="${R.rowsOpen}"><span class="muted">${esc(t('rows'))}</span><span lang="ja" class="rows-sum">${rowsSummary()}</span></button>
-    </div>
-    ${R.rowsOpen?rowsPanel():''}
-    <div id="stage"></div>`;
+  const modes=seg('kmode',[['cards',t('mode.cards')],['quiz',t('mode.quiz')],['write',t('mode.write')],['chart',t('mode.chart')]],S.set.kmode,'modes');
+  const chart=S.set.kmode==='chart';
+  v.innerHTML=`<div class="view-title"><h1>${esc(t('practice.title'))}</h1>
+    ${chart?'':`<div class="filters">${scriptMenu()}<button class="icon-btn mobile-edit" data-act="rows" aria-label="${esc(t('practice.set'))}">${icon('sliders')}</button></div>`}
+    </div>${modes}<div id="stage"></div>`;
   const stage=$('#stage');
-  if(!pool.length){ stage.innerHTML=`<div class="empty"><p class="lead">${esc(t('rows.empty'))}</p>${R.rowsOpen?'':`<button class="btn primary" data-act="rows">${esc(t('rows.choose'))}</button>`}</div>`; return; }
+  if(chart){ renderChart(stage); return; }
+  if(!pool.length){ stage.innerHTML=`<div class="empty"><p class="lead">${esc(t('rows.empty'))}</p><button class="btn primary" data-act="rows">${esc(t('rows.choose'))}</button></div>`; return; }
   if(S.set.kmode==='write'){
     const open=pool.filter(writeOpen);
     if(!open.length){ stage.innerHTML=`<div class="empty"><p class="lead">${esc(t('write.locked'))}</p><button class="btn primary" data-act="set" data-k="kmode" data-v="cards">${esc(t('write.gocards'))}</button></div>`; return; }
@@ -1200,7 +1269,7 @@ function rowsPanel(){
       <button class="btn small" data-act="rowpreset" data-p="basic">${esc(t('rows.allbasic'))}</button>
       <button class="btn small" data-act="rowpreset" data-p="all">${esc(t('rows.everything'))}</button>
       <button class="btn small" data-act="rowpreset" data-p="none">${esc(t('rows.clear'))}</button>
-      <button class="btn small ghost" data-act="rows">${esc(t('done'))}</button>
+      <button class="btn small ghost" data-act="closeoptions">${esc(t('done'))}</button>
     </div></div>`;
 }
 
@@ -1375,22 +1444,32 @@ function nextCard(pool){
   C.key=k; C.item=KBY[k.slice(3)]; C.flipped=false;
 }
 function gradeButtons(key, act){
-  const b=(g,label,cls)=>`<button class="btn ${cls}" data-act="${act}" data-g="${g}">${esc(label)}<small>${esc(ivLabel(nextIv(key,g)))}</small></button>`;
+  const b=(g,label,cls)=>`<button class="btn ${cls}" data-act="${act}" data-g="${g}"><span>${esc(label)} <kbd>${g+1}</kbd></span><small>${esc(ivLabel(nextIv(key,g)))}</small></button>`;
   return `<div class="grades">${b(0,t('grade.again'),'bad')}${b(1,t('grade.good'),'')}${b(2,t('grade.easy'),'good')}</div>`;
 }
 function renderCards(stage,pool){
   if(!C.item || !pool.includes(C.item)) nextCard(pool);
   const it=C.item; const k2r=S.set.dir==='k2r';
   const scr=t(it.s==='h'?'scriptname.h':'scriptname.k');
-  const corner=`<span class="corner">${esc(scr)}</span>`;
-  const front = k2r ? `${corner}${ja(it.ch,'glyph')}` : `${corner}<span class="sound-big">${esc(it.r)}</span><span class="in-script">${esc(t('picture',{script:scr}))}</span>`;
-  const back = `${corner}${ja(it.ch, k2r?'glyph sm':'glyph')}<span class="sound-big">${esc(it.r)}</span><p class="mn">${esc(mnemonic(it))}</p><p class="other">${t('other.line',{script:esc(t(it.s==='h'?'script.k':'script.h')), kana:ja(it.other)})}</p>`;
-  stage.innerHTML = `
-    ${seg('dir',[['k2r',t('dir.k2r')],['r2k',t('dir.r2k')]],S.set.dir,'small')}
-    <button class="flash${C.flipped?' flipped':''}" data-act="flip" aria-label="${esc(t(C.flipped?'card.answer':'card.tap'))}">
-      <div class="flash-inner"><div class="face front">${front}</div><div class="face back">${back}</div></div>
+  const front=k2r?ja(it.ch,'glyph'):`<span class="sound-big">${esc(it.r)}</span><span class="in-script">${esc(t('picture',{script:scr}))}</span>`;
+  const back=`<div class="answer-pair">${ja(it.ch,'glyph sm')}<span class="sound-big">${esc(it.r)}</span></div>
+    <p class="mn">${esc(mnemonic(it))}</p><p class="other">${t('other.line',{script:esc(t(it.s==='h'?'script.k':'script.h')), kana:ja(it.other)})}</p>`;
+  const badge=level(C.key)?'practice.review':'new';
+  stage.innerHTML=`<div class="card-wrap">
+    <button class="flash kana-card${C.flipped?' flipped':''}" data-act="flip">
+      <div class="flash-inner">
+        <div class="face front" aria-hidden="${C.flipped}">
+          ${landscape()}<div class="question">${front}</div>
+        </div>
+        <div class="face back" aria-hidden="${!C.flipped}">${back}</div>
+      </div>
     </button>
-    <div id="below">${C.flipped?gradeButtons(C.key,'cgrade'):`<p class="tap-note">${esc(t('card.say'))}</p>`}</div>`;
+    <div class="badges"><span class="status-badge">${icon(level(C.key)?'review':'spark')}${esc(t(badge))}</span>${S.set.script==='b'?esc(scr):''}</div>
+    <div class="card-tools">${voiceButton()}<button class="icon-btn" data-act="focus" title="${esc(t(R.focus?'practice.exit':'practice.focus'))}" aria-label="${esc(t(R.focus?'practice.exit':'practice.focus'))}">${icon(R.focus?'exit':'focus')}</button></div>
+  </div>
+  <div id="below">${C.flipped?gradeButtons(C.key,'cgrade'):revealButton('flip')}</div>
+  <div class="mobile-dir">${directionButton()}${addRowButton(pool)}</div>`;
+  nameFlash(C.flipped);
 }
 
 /* ----- Quiz ----- */
@@ -1421,13 +1500,12 @@ function renderQuiz(stage,pool){
   let after='';
   if(done){
     const right=Q.choices[Q.picked]===it;
-    after = right ? `<p>${t('quiz.yes',{kana:ja(it.ch), r:esc(it.r)})}</p>` : `<p>${t('quiz.no',{kana:ja(it.ch), r:esc(it.r)})}${esc(t('mn.sep'))}${esc(mnemonic(it))}</p><button class="btn primary wide" data-act="qnext">${esc(t('next'))}</button>`;
+    after = right ? `<p class="correct">${t('quiz.yes',{kana:ja(it.ch), r:esc(it.r)})}</p><button class="btn primary wide" data-act="qnext">${esc(t('next'))}</button>` : `<p>${t('quiz.no',{kana:ja(it.ch), r:esc(it.r)})}${esc(t('mn.sep'))}${esc(mnemonic(it))}</p><button class="btn primary wide" data-act="qnext">${esc(t('next'))}</button>`;
   }
   stage.innerHTML = `
-    ${seg('dir',[['k2r',t('dir.k2r')],['r2k',t('dir.r2k')]],S.set.dir,'small')}
     <div class="qcard">${prompt}</div>
     <div class="choices">${choices}</div>
-    <div class="after" aria-live="polite">${after}</div>`;
+    <div class="after" aria-live="polite">${after}</div><div class="mobile-dir">${directionButton()}</div>`;
 }
 
 /* ----- Chart: the whole kana chart against the clock ----- */
@@ -1511,13 +1589,16 @@ function chartSubmit(){
 }
 function chartFinish(why){
   if(!K.run) return;
-  chartPause(true); clearInterval(K.tick); K.run=false;
+  chartPause(true); clearInterval(K.tick); K.run=false; R.combo=0;
   const ms=Math.min(K.used, K.limit), total=K.cells.length, ok=K.cells.filter(c=>c.st==='ok').length, now=Date.now();
   // Reading reviews: right answers count for kana that were new or due, and misses come back soon.
   K.cells.forEach(c=>{
     const key='kr:'+c.ch, s=S.srs[key];
     if(c.st==='bad') gradeCore(key, 0);
-    else if(c.st==='ok' && (!s || s.d<=now)) gradeCore(key, 1);
+    else if(c.st==='ok'){
+      if(!s || s.d<=now) gradeCore(key,1);
+      else tickDay();
+    }
   });
   const rec={ok, total, ms, at:now}, k=chKey(), prev=S.chart[k]||null;
   const best=ok>0 && chBetter(rec, prev);
@@ -1624,7 +1705,7 @@ function renderChart(stage){
 
 /* ================= Verbs ================= */
 function renderVerbs(v){
-  v.innerHTML = `${seg('vmode',[['learn',t('vmode.learn')],['drill',t('vmode.drill')],['look',t('vmode.look')]],S.set.vmode,'modes')}<div id="stage"></div>`;
+  v.innerHTML = `<div class="view-title"><h1>${esc(t('tab.verbs'))}</h1></div>${seg('vmode',[['learn',t('vmode.learn')],['drill',t('vmode.drill')],['look',t('vmode.look')]],S.set.vmode,'modes')}<div id="stage"></div>`;
   const stage=$('#stage');
   if(S.set.vmode==='learn') renderLearn(stage);
   else if(S.set.vmode==='drill') renderDrill(stage);
@@ -1662,7 +1743,8 @@ function renderLearn(stage){
         </div>
       </div>
     </button>
-    <div id="below">${L.flipped?gradeButtons(L.key,'lgrade'):`<p class="tap-note">${esc(t('learn.say'))}</p>`}</div>`;
+    <div id="below">${L.flipped?gradeButtons(L.key,'lgrade'):revealButton('lflip')}</div>`;
+  nameFlash(L.flipped);
 }
 
 /* ----- Drill ----- */
@@ -1829,9 +1911,6 @@ function renderLook(stage){
 
 /* ================= Progress ================= */
 function renderProgress(v){
-  const isToday=S.day.date===today();
-  const y=dayStr(new Date(Date.now()-864e5));
-  const streak=(isToday||S.day.date===y)?S.day.streak:0;
   const sc=S.set.pscript, pre=S.set.pskill==='w'?'kw:':'kr:';
   let grid=''; let due=0; const counts=[0,0,0,0]; const now=Date.now();
   ROWS.forEach((row,ri)=>{
@@ -1852,12 +1931,8 @@ function renderProgress(v){
     else { const r=S.recent[f.id]||[]; st = r.length ? t('prog.pct',{p:Math.round(100*r.reduce((a,b)=>a+b,0)/r.length), n:r.length}) : t('prog.notyet'); }
     return `<li><span>${esc(fName(f))} ${ja(f.jp)}</span><span class="st">${esc(st)}</span></li>`;
   }).join('');
-  const nToday=isToday?S.day.count:0;
-  const a=tn('prog.reviews', nToday, {n:`<b>${nToday}</b>`});
-  const line = streak>1 ? t('prog.line2',{a, b:tn('prog.streak', streak, {n:`<b>${streak}</b>`})}) : t('prog.line1',{a});
   v.innerHTML = `
-    <section class="p-sec"><h2>${esc(t('prog.today'))}</h2>
-      <p class="stat-line">${line}</p></section>
+    <div class="view-title"><h1>${esc(t('tab.progress'))}</h1></div>
     <section class="p-sec"><h2>${esc(t('prog.kana'))}</h2>
       <div class="bar">${seg('pscript',[['h',t('script.h')],['k',t('script.k')]],sc,'small')}${seg('pskill',[['r',t('reading')],['w',t('writing')]],S.set.pskill,'small')}</div>
       ${legend}
@@ -2056,6 +2131,7 @@ function openSheet(ch){
   if(wasOpen && $('.sheet-bg')){ $('.sheet-bg').innerHTML=html; }
   else {
     R.sheetFrom=document.activeElement;
+    $('.app').inert=$('.top').inert=true;
     root.innerHTML=`<div class="sheet-bg" data-act="sheetbg">${html}</div>`;
     document.body.style.overflow='hidden';
     const bg=$('.sheet-bg'); requestAnimationFrame(()=>requestAnimationFrame(()=>bg.classList.add('on')));
@@ -2066,6 +2142,7 @@ function openSheet(ch){
 function closeSheet(instant){
   if(!R.sheet) return;
   R.sheet=null; R.sheetAnim++;
+  $('.app').inert=$('.top').inert=false;
   document.body.style.overflow='';
   const bg=$('.sheet-bg');
   const wipe=()=>{ if(!R.sheet) $('#sheet-root').innerHTML=''; };
@@ -2081,7 +2158,8 @@ document.addEventListener('keydown', e=>{
     else if(e.key==='Tab'){ const f=[...document.querySelectorAll('.tour button')]; if(f.length){ const i=f.indexOf(document.activeElement); if(e.shiftKey && i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey && i===f.length-1){ e.preventDefault(); f[0].focus(); } } }
     return;
   }
-  if(e.key==='Escape' && R.sheet) closeSheet();
+  if(R.sheet){ if(e.key==='Escape') closeSheet(); return; }
+  practiceKey(e);
 });
 
 /* ================= Quick tour ================= */
@@ -2167,7 +2245,7 @@ function paintThemeChrome(){
   const dark=effectiveDark(), forced=(S.set.theme||'auto')!=='auto';
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{
     if(m.dataset.orig==null) m.dataset.orig=m.getAttribute('content')||'';
-    m.setAttribute('content', forced ? (dark?'#10141B':'#EDF0EE') : m.dataset.orig);
+    m.setAttribute('content', forced ? (dark?'#161623':'#F8F8FC') : m.dataset.orig);
   });
   try{ if(window.KakitoriNative && typeof window.KakitoriNative.setDark==='function') window.KakitoriNative.setDark(dark); }catch(e){}
   if(W.ctx) drawInk();
@@ -2181,11 +2259,13 @@ new MutationObserver(()=>{
 try{ darkMQ.addEventListener('change', paintThemeChrome); }catch(e){ try{ darkMQ.addListener(paintThemeChrome); }catch(_){} }
 // Android back button (called by the app shell). Returns true when it handled the press.
 window.renshuBack=function(){
+  if($('#options').open){ $('#options').close(); return true; }
+  if(R.focus){ ACT.focus(); return true; }
+  if(S.set.tab==='foundations' && F.active){ foundationAction('home'); return true; }
   if(R.tour!=null){ closeTour(); return true; }
   if(K.run){ chartFinish('stopped'); return true; }
   if(K.result && S.set.tab==='kana' && S.set.kmode==='chart'){ K.result=null; render(); return true; }
   if(R.sheet){ closeSheet(); return true; }
-  if(R.rowsOpen){ R.rowsOpen=false; render(); return true; }
   if(S.set.tab==='settings'){ ACT.settingsclose(); return true; }
   if(S.set.tab!=='kana'){ S.set.tab='kana'; save(); render(); window.scrollTo(0,0); return true; }
   return false;
@@ -2219,24 +2299,40 @@ const ACT={
     if(S.set[k]===val) return;
     if(k==='kmode' && K.run) chartFinish('stopped');
     S.set[k]=val;
-    if(k==='script'){ W.item=null; C.item=null; Q.item=null; }
-    if(k==='dir'){ C.flipped=false; Q.item=null; }
-    if(k==='kmode'){ clearTimeout(Q.timer); K.result=null; }
-    if(k==='vmode'){ R.newBatch=null; }
+    if(k==='script'){ clearTimeout(Q.timer); W.item=null; C.item=null; Q.item=null; W.pin=null; }
+    if(k==='dir'){ clearTimeout(Q.timer); C.flipped=false; Q.item=null; }
+    if(k==='kmode'){ window.scrollTo(0,0); clearTimeout(Q.timer); K.result=null; }
+    if(k==='vmode'){ R.newBatch=null; window.scrollTo(0,0); }
     if(k==='theme'){ applyTheme(); writeLocal(); render(); return; }
     save(); render();
   },
-  rows(){ R.rowsOpen=!R.rowsOpen; render(); },
+  rows(b){ showOptions('rows',null,b); },
+  goal(b){ showOptions('goal',null,b); },
+  closeoptions(){ $('#options').close(); },
+  setgoal(b){
+    S.set.goal=+b.dataset.goal;
+    $('#options').close(); writeLocal(); refreshActivity();
+    toast(t('practice.saved')+' · '+S.set.goal+' '+t('goal.reviews'));
+  },
+  swap(){ const v=S.set.dir==='k2r'?'r2k':'k2r'; ACT.set({dataset:{k:'dir',v}}); },
+  focus(){
+    R.focus=!R.focus; render(); window.scrollTo(0,0);
+    $(R.focus?'.flash':'.card-tools [data-act="focus"]').focus({preventScroll:true});
+  },
+  listen(){ speakKana(); },
   rowtoggle(b){
     const id=b.dataset.row; const set=new Set(S.set.rows);
     set.has(id)?set.delete(id):set.add(id);
     S.set.rows=ROWS.map(r=>r.id).filter(x=>set.has(x));
-    W.item=null; C.item=null; Q.item=null; save(); render();
+    clearTimeout(Q.timer); W.item=null; C.item=null; Q.item=null; save(); render();
+    if($('#options').open) showOptions('rows',b);
+    else window.scrollTo(0,0);
   },
   rowpreset(b){
     const p=b.dataset.p;
     S.set.rows = p==='basic'?BASIC_ROWS.slice() : p==='all'?ROWS.map(r=>r.id) : [];
-    W.item=null; C.item=null; Q.item=null; save(); render();
+    clearTimeout(Q.timer); W.item=null; C.item=null; Q.item=null; save(); render();
+    if($('#options').open) showOptions('rows',b);
   },
   hint(){ W.showHint=!W.showHint; render(); },
   undo(){ if(W.checked) return; W.strokes.pop(); drawInk(); if(!W.strokes.length){ const b=$('[data-act="check"]'); if(b) b.textContent=t('showme'); } },
@@ -2267,17 +2363,13 @@ const ACT={
     setTimeout(()=>{ K.lock=false; if(K.run) chartMark('bad'); }, 450);
   },
   wgrade(b){ grade(W.key, +b.dataset.g); nextWrite(writePool()); render(); },
-  flip(){
-    C.flipped=!C.flipped;
-    const f=$('.flash'); if(f){ f.classList.toggle('flipped',C.flipped); f.setAttribute('aria-label',t(C.flipped?'card.answer':'card.tap')); }
-    $('#below').innerHTML = C.flipped?gradeButtons(C.key,'cgrade'):`<p class="tap-note">${esc(t('card.say'))}</p>`;
-  },
+  flip(){ flipCard(C,'cgrade'); },
   cgrade(b){ grade(C.key, +b.dataset.g); nextCard(kanaPool()); render(); },
   qpick(b){
     if(Q.picked!=null) return;
     Q.picked=+b.dataset.i; const ok=Q.choices[Q.picked]===Q.item;
     grade(Q.key, ok?1:0); render();
-    if(ok){ const key=Q.key; Q.timer=setTimeout(()=>{ if(Q.key===key && S.set.tab==='kana' && S.set.kmode==='quiz'){ nextQuiz(kanaPool()); render(); } }, 900); }
+    if(ok){ const question=Q.choices; Q.timer=setTimeout(()=>{ if(Q.choices===question && S.set.tab==='kana' && S.set.kmode==='quiz'){ nextQuiz(kanaPool()); render(); } }, 900); }
   },
   qnext(){ nextQuiz(kanaPool()); render(); },
   addverbs(){
@@ -2286,11 +2378,7 @@ const ACT={
     save(); render(); window.scrollTo(0,0);
   },
   startbatch(){ R.newBatch=null; L.key=null; render(); },
-  lflip(){
-    L.flipped=!L.flipped;
-    const f=$('.flash'); if(f){ f.classList.toggle('flipped',L.flipped); f.setAttribute('aria-label',t(L.flipped?'card.answer':'learn.tapmeaning')); }
-    $('#below').innerHTML = L.flipped?gradeButtons(L.key,'lgrade'):`<p class="tap-note">${esc(t('learn.say'))}</p>`;
-  },
+  lflip(){ flipCard(L,'lgrade'); },
   lgrade(b){ grade(L.key, +b.dataset.g); const keys=[]; for(let i=0;i<S.verbs;i++) keys.push('vm:'+i); L.key=pickKey(keys, L.key, false); L.flipped=false; render(); },
   formtoggle(b){
     const id=b.dataset.f; const off=new Set(S.off);
@@ -2316,9 +2404,10 @@ const ACT={
     toast(t(ok?'backup.copied':'backup.select'));
   },
   settings(){
+    clearTimeout(Q.timer);
     if(K.run) chartFinish('stopped');
     if(S.set.tab==='settings'){ ACT.settingsclose(); return; }
-    R.prevTab=S.set.tab; S.set.tab='settings'; R.rowsOpen=false; render(); window.scrollTo(0,0);
+    R.prevTab=S.set.tab; S.set.tab='settings'; render(); window.scrollTo(0,0);
   },
   settingsclose(){ S.set.tab=R.prevTab||'kana'; R.bk=null; R.remErr=''; R.syncSetup=''; R.syncErr=''; R.ghTok=''; R.resetArm=false; R.gsOffArm=false; render(); window.scrollTo(0,0); },
   syncsetup(b){ R.syncSetup=b.dataset.k||''; R.syncErr=''; render(); const sec=$('#view .set-sec:nth-of-type(2)'); if(sec && R.syncSetup) sec.scrollIntoView({block:'start'}); },
@@ -2391,7 +2480,7 @@ const ACT={
     const it=KBY[b.dataset.ch]; if(!it) return;
     if(!S.set.rows.includes(it.row)){ const set=new Set(S.set.rows); set.add(it.row); S.set.rows=ROWS.map(r=>r.id).filter(x=>set.has(x)); }
     if(S.set.script!=='b' && S.set.script!==it.s) S.set.script=it.s;
-    S.set.tab='kana'; R.rowsOpen=false; Q.item=null;
+    S.set.tab='kana'; Q.item=null;
     if(b.dataset.m==='w'){ S.set.kmode='write'; W.pin=it.ch; setWrite('kw:'+it.ch); }
     else { S.set.kmode='cards'; C.key='kr:'+it.ch; C.item=it; C.flipped=false; }
     closeSheet(true); save(); render(); window.scrollTo(0,0);
@@ -2413,6 +2502,7 @@ const INP={
   q(t){ R.query=t.value; R.open=null; $('#vlist').innerHTML=lookList(); }
 };
 const CHG={
+  script(el){ ACT.set({dataset:{k:'script',v:el.value}}); $('#script').focus({preventScroll:true}); },
   readfirst(el){ S.set.readFirst=el.checked; W.item=null; save(); render(); const c=$('#set-readfirst'); if(c) c.focus({preventScroll:true}); },
   romaji(el){ S.set.romaji=el.checked; writeLocal(); render(); const c=$('[data-chg="romaji"]'); if(c) c.focus({preventScroll:true}); },
   lang(el){ S.set.lang=el.value||'auto'; applyLang(); writeLocal(); render(); const c=$('#set-lang'); if(c) c.focus({preventScroll:true}); },
@@ -2451,18 +2541,19 @@ document.addEventListener('click', e=>{
   const foundations=e.target.closest('[data-foundation]');
   if(foundations){ foundationAction(foundations.dataset.foundation); return; }
   const tab=e.target.closest('.tabs button');
-  if(tab){ if(S.set.tab!==tab.dataset.tab){ if(K.run) chartFinish('stopped'); S.set.tab=tab.dataset.tab; R.rowsOpen=false; save(); render(); window.scrollTo(0,0); } return; }
+  if(tab){ if(S.set.tab!==tab.dataset.tab){ clearTimeout(Q.timer); if(K.run) chartFinish('stopped'); S.set.tab=tab.dataset.tab; save(); render(); window.scrollTo(0,0); } return; }
   const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
   const fn=ACT[b.dataset.act]; if(fn) fn(b,e);
 });
 document.addEventListener('input', e=>{ const t=e.target; if(t.dataset && t.dataset.inp && INP[t.dataset.inp]) INP[t.dataset.inp](t); });
 document.addEventListener('change', e=>{ const t=e.target; if(t.dataset && t.dataset.chg && CHG[t.dataset.chg]) CHG[t.dataset.chg](t); });
 
+initPractice();
 applyTheme();
 render();
 nativeStudyPush();
 connectRemote();
-if(!S.set.tour) setTimeout(()=>{ if(R.tour==null) openTour(0); }, 350);
+
 if(syncOn()) setTimeout(()=>gsync(true), 800);
 try{ if(IS_APP && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
 })();
