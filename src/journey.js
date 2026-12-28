@@ -38,6 +38,7 @@ function discardJourney(){
   stopJourneyAudio(); Trip.run=null; Trip.writeTask=null; Trip.page='home'; storeLesson();
 }
 function stopJourneyAudio(){
+  clearTimeout(Trip.replayTimer);
   if(Trip.audio){ Trip.audio.pause(); Trip.audio=null; }
   if(Trip.spoken){ window.speechSynthesis?.cancel(); NATIVE?.stopJapanese?.(); Trip.spoken=false; }
 }
@@ -60,8 +61,19 @@ function playJourney(text,slow=false){
   }
   if(!voice) return local();
   const a=Trip.audio=new Audio('data:audio/mpeg;base64,'+voice);
-  a.playbackRate=slow?.72:1;
-  a.play().catch(()=>{ if(Trip.audio===a) local(); });
+  // A short mora is easier to distinguish on a second hearing. Use a
+  // gentle slowdown with pitch preservation, and leave phrases intact.
+  const repeat=slow && !!KBY[text];
+  a.preservesPitch=true;
+  a.playbackRate=slow ? (repeat ? 0.82 : 0.72) : 1;
+  function play(){ a.play().catch(()=>{ if(Trip.audio===a) local(); }); }
+  if(repeat) a.addEventListener('ended',()=>{
+    if(Trip.audio!==a) return;
+    Trip.replayTimer=setTimeout(()=>{
+      if(Trip.audio===a){ a.currentTime=0; play(); }
+    },180);
+  },{once:true});
+  play();
 }
 function jt(k,v){ return esc(tr(k,v)); }
 function jbutton(action,content,cls='btn',attrs=''){

@@ -26,6 +26,7 @@ def placeholders(s):
 def main():
     tpl = (ROOT / 'app.template.html').read_text(encoding='utf-8')
     components = {
+        'HANDWRITING': 'handwriting.js', 'INK_JS': 'ink.js', 'INK_CSS': 'ink.css',
         'PRACTICE_JS': 'practice.js', 'PRACTICE_CSS': 'practice.css',
         'TS_FSRS': 'vendor/ts-fsrs.min.js', 'SCHEDULER': 'scheduler.js',
         'COURSE': 'curriculum.js', 'CHUNKS': 'chunks.js', 'JOURNEY_JS': 'journey.js',

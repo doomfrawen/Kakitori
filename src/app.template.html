@@ -139,12 +139,6 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .cell svg{pointer-events:none}
 .cell .grid line{stroke:var(--grid-faint);stroke-width:.7;stroke-dasharray:2.4 2.4}
 .cell canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
-.guide path{fill:none;stroke:var(--guide);stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round;opacity:.42}
-.guide path.anim{stroke:var(--ink-3);opacity:.8}
-.guide text{fill:var(--ink-3);font-size:7px;font-family:var(--ui)}
-.answer path{fill:none;stroke:var(--pen);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.answer text{fill:var(--pen);font-size:8px;font-weight:700;font-family:var(--ui)}
-.answer text.flag{font-size:10px}
 .tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .tool{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 12px;font-size:14px;min-height:38px}
 .tool[aria-pressed="true"]{background:var(--ai-soft);border-color:var(--ai);color:var(--ai)}
@@ -335,7 +329,7 @@ details.rules .scroll-x{margin:0 -14px;padding:0 14px}
 .t-cell svg{position:absolute;inset:0;width:100%;height:100%}
 .t-cell .grid line{stroke:var(--grid-faint);stroke-width:.7;stroke-dasharray:2.4 2.4}
 .t-cell .order path{fill:none;stroke:var(--ink);stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
-.t-cell .order text{fill:var(--pen);font-size:9px;font-weight:700;font-family:var(--ui)}
+.t-cell .order text{fill:var(--ai);font-size:9px;font-weight:700;font-family:var(--ui)}
 .t-prompt{display:flex;flex-direction:column;align-items:flex-start}
 .t-prompt .sound{font-size:40px}
 .t-card{width:104px;height:132px;flex:none;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -361,6 +355,7 @@ details.rules .scroll-x{margin:0 -14px;padding:0 14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /*PRACTICE_CSS*/
 /*JOURNEY_CSS*/
+/*INK_CSS*/
 </style>
 </head>
 <body>
@@ -685,7 +680,7 @@ const LS='renshu-v1';
 const GOALS=[5,10,15,20,30,50,100];
 function freshState(){
   return {v:1, t:0, srs:{}, route:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
-    set:{goal:20, region:0, target:0, tab:'journey', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
+    set:{goal:20, region:0, target:0, tab:'journey', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, strictness:'gentle', pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
       readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3', corder:'shuffle'}};
 }
 function migrate(o){
@@ -698,6 +693,7 @@ function migrate(o){
   s.route=o.route && typeof o.route==='object'?o.route:{};
   if(!Number.isInteger(s.set.region) || s.set.region<0 || s.set.region>7) s.set.region=0;
   if(![0,1,2].includes(s.set.target)) s.set.target=0;
+  if(!['gentle','standard','strict'].includes(s.set.strictness)) s.set.strictness='gentle';
   s.chart=(o.chart && typeof o.chart==='object')?o.chart:{};
   return s;
 }
@@ -1320,156 +1316,8 @@ function resample(pts,n){
   for(let k=0;k<n;k++){ const t=Lt*k/(n-1); while(j<d.length-2 && d[j+1]<t) j++; const sg=(d[j+1]-d[j])||1; const a=Math.min(1,Math.max(0,(t-d[j])/sg)); out.push([pts[j][0]+(pts[j+1][0]-pts[j][0])*a, pts[j][1]+(pts[j+1][1]-pts[j][1])*a]); }
   return out;
 }
-function normAll(strokes){
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  strokes.forEach(s=>s.forEach(([x,y])=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }));
-  const w=x1-x0, h=y1-y0, sc=Math.max(w,h,1e-3), cx=x0+w/2, cy=y0+h/2;
-  return strokes.map(s=>s.map(([x,y])=>[(x-cx)/sc+.5,(y-cy)/sc+.5]));
-}
-function sdist(a,b){ let t=0; for(let i=0;i<a.length;i++) t+=Math.hypot(a[i][0]-b[i][0], a[i][1]-b[i][1]); return t/a.length; }
-const TH=0.14;
-function compareStrokes(user, ch){
-  const tpl=tplPts(ch), need=tpl.length;
-  if(!user.length) return {pass:false, marks:null, msg:t('cmp.model', {strokes:tn('strokes', need)})};
-  if(user.length!==need) return {pass:false, marks:null, msg:t('cmp.count', {strokes:tn('strokes', need), n:user.length})};
-  const U=normAll(user.map(s=>resample(s,N_PTS))), T=normAll(tpl);
-  const marks=[]; let first=-1, reason='';
-  const plen=a=>{ let len=0; for(let k=1;k<a.length;k++) len+=Math.hypot(a[k][0]-a[k-1][0], a[k][1]-a[k-1][1]); return len; };
-  for(let i=0;i<need;i++){
-    const th = plen(T[i])<0.3 ? TH*1.45 : TH;
-    if(sdist(U[i],T[i])<th){ marks.push(true); continue; }
-    marks.push(false);
-    if(first<0){
-      first=i;
-      if(sdist(U[i].slice().reverse(),T[i])<TH) reason='dir';
-      else { const j=T.findIndex((tt,k)=>k!==i && sdist(U[i],tt)<TH); reason = j>=0 ? 'order:'+j : 'shape'; }
-    }
-  }
-  if(first<0) return {pass:true, marks, msg: need>1 ? t('cmp.allright', {n:need}) : t('cmp.oneright')};
-  const n=first+1; let msg;
-  if(reason==='dir') msg=t('cmp.dir', {n});
-  else if(reason.startsWith('order')) msg=t('cmp.order', {n, m:+reason.split(':')[1]+1});
-  else msg=t('cmp.off', {n});
-  return {pass:false, marks, msg};
-}
-function nextWrite(pool){
-  const keys=pool.map(it=>'kw:'+it.ch);
-  setWrite(pickKey(keys, W.key, false));
-}
-function setWrite(k){
-  W.key=k; W.item=KBY[k.slice(3)]; W.strokes=[]; W.cur=null; W.checked=false; W.marks=null; W.msg=''; W.verdict='';
-  W.showHint=false; W.isNew=!S.srs[k]; W.introPlayed=false; W.orderShown=false; W.anim=(W.anim||0)+1; W.suggest=null;
-}
-function guideOn(){ return !inLesson() && (S.set.trace || W.isNew); }
-function renderWrite(stage,pool,lesson=false){
-  if(!W.item || !pool.includes(W.item)) nextWrite(pool);
-  const it=W.item; const n=strokeCount(it.ch);
-  const showHint = !lesson && (W.showHint || W.isNew);
-  stage.innerHTML = `
-    <div class="prompt">
-      <div class="pl"><span class="sound">${esc(it.r)}</span><span class="in-script">${esc(t(it.s==='h'?'in.h':'in.k'))}${W.isNew?`<span class="new-tag">${esc(t('new'))}</span>`:''}</span></div>
-      ${W.isNew||lesson?'':`<button class="btn small ghost" data-act="hint" aria-expanded="${W.showHint}">${esc(t(W.showHint?'hint.hide':'hint'))}</button>`}
-    </div>
-    ${showHint?`<p class="hint">${esc(mnemonic(it))}${esc(t('mn.sep'))}${esc(t('hint.strokes',{strokes:tn('strokes', n)}))}</p>`:''}
-    <div class="cell-wrap"><div class="cell" id="cell">
-      <svg class="grid" viewBox="0 0 109 109" aria-hidden="true"><line x1="54.5" y1="0" x2="54.5" y2="109"/><line x1="0" y1="54.5" x2="109" y2="54.5"/></svg>
-      <svg class="guide" id="guide" viewBox="0 0 109 109" aria-hidden="true"></svg>
-      <canvas id="ink" role="img" aria-label="${esc(t('write.aria'))}"></canvas>
-      <svg class="answer" id="answer" viewBox="0 0 109 109" aria-hidden="true"></svg>
-    </div></div>
-    <div class="tools">
-      <button class="tool" data-act="undo" ${W.checked?'disabled':''}>${esc(t('undo'))}</button>
-      <button class="tool" data-act="clear" ${W.checked?'disabled':''}>${esc(t('tool.clear'))}</button>
-      <button class="tool" ${lesson?'hidden':''} data-act="trace" aria-pressed="${S.set.trace}">${esc(t('trace'))}</button>
-      <button class="tool" data-act="order">${esc(t('order'))}</button>
-    </div>
-    <p class="feedback ${W.verdict}" aria-live="polite">${esc(W.msg)}</p>
-    <div class="actions">${W.checked
-      ? `<button class="btn bad${W.suggest===0?' suggest':''}" data-act="wgrade" data-g="0">${esc(t('missed'))}</button><button class="btn good${W.suggest===1?' suggest':''}" data-act="wgrade" data-g="1">${esc(t('gotit'))}</button>`
-      : `<button class="btn primary" data-act="check">${esc(t(W.strokes.length?'check':'showme'))}</button>`}</div>`;
-  if(lesson && W.checked){
-    stage.querySelector('.actions').remove();
-    stage.querySelector('.tools').remove();
-  }
-  mountCanvas();
-}
-function mountCanvas(){
-  const cell=$('#cell'), cv=$('#ink'); if(!cell||!cv) return;
-  W.cv=cv; W.ctx=cv.getContext('2d');
-  const size=()=>{ const r=cell.getBoundingClientRect(); if(!r.width) return; const dpr=window.devicePixelRatio||1; cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr); W.sc=cv.width/109; drawInk(); };
-  size();
-  W.ro=new ResizeObserver(size); W.ro.observe(cell);
-  cv.addEventListener('pointerdown', pDown);
-  cv.addEventListener('pointermove', pMove);
-  cv.addEventListener('pointerup', pUp);
-  cv.addEventListener('pointercancel', pUp);
-  cv.addEventListener('contextmenu', e=>e.preventDefault());
-  renderGuide();
-  if(W.checked) renderAnswer();
-  else if(W.isNew && !W.introPlayed){ W.introPlayed=true; playOrder(); }
-}
-function guidePaths(cls){ const d=STROKES[W.item.ch]; return d.p.map(p=>`<path class="${cls}" d="${p}"/>`).join(''); }
-function guideNums(){ const d=STROKES[W.item.ch]; return d.n.map((p,i)=>`<text x="${p[0]}" y="${p[1]}">${i+1}</text>`).join(''); }
-function renderGuide(){
-  const g=$('#guide'); if(!g) return;
-  if(W.checked){ g.innerHTML=''; return; }
-  g.innerHTML = guideOn() ? guidePaths('g')+guideNums() : '';
-}
-function playOrder(){
-  const g=W.checked ? $('#answer') : $('#guide'); if(!g||!W.item) return;
-  const token=++W.anim; const d=STROKES[W.item.ch];
-  g.innerHTML = d.p.map(p=>`<path class="anim" d="${p}"/>`).join('');
-  W.orderShown=true;
-  const paths=[...g.querySelectorAll('path')];
-  const addNum=i=>{ const t=document.createElementNS('http://www.w3.org/2000/svg','text'); t.setAttribute('x',d.n[i][0]); t.setAttribute('y',d.n[i][1]); t.textContent=i+1; g.appendChild(t); };
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ paths.forEach((p,i)=>addNum(i)); return; }
-  paths.forEach(p=>{ const L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.strokeDashoffset=L; });
-  let t=200;
-  paths.forEach((p,i)=>{
-    const L=p.getTotalLength(); const dur=Math.max(380, L*9);
-    setTimeout(()=>{ if(token!==W.anim) return; p.style.transition=`stroke-dashoffset ${dur}ms ease-in-out`; p.style.strokeDashoffset='0'; addNum(i); }, t);
-    t+=dur+200;
-  });
-}
-function renderAnswer(){
-  const a=$('#answer'); if(!a) return;
-  const d=STROKES[W.item.ch];
-  a.innerHTML = d.p.map(p=>`<path d="${p}"/>`).join('') + d.n.map((p,i)=>`<text x="${p[0]}" y="${p[1]}">${i+1}</text>`).join('');
-}
-function evPt(e){ const r=W.cv.getBoundingClientRect(); return [(e.clientX-r.left)*109/r.width, (e.clientY-r.top)*109/r.height]; }
-function pDown(e){
-  if(W.checked || W.cur) return;
-  if(e.pointerType==='mouse' && e.button!==0) return;
-  e.preventDefault();
-  try{ W.cv.setPointerCapture(e.pointerId); }catch(_){}
-  W.pid=e.pointerId; W.cur=[evPt(e)]; W.strokes.push(W.cur);
-  if(W.orderShown && !guideOn()){ W.anim++; W.orderShown=false; $('#guide').innerHTML=''; }
-  else if(W.orderShown){ W.anim++; W.orderShown=false; renderGuide(); }
-  drawInk();
-  const btn=$('[data-act="check"]'); if(btn) btn.textContent=t('check');
-}
-function pMove(e){
-  if(!W.cur || e.pointerId!==W.pid) return;
-  e.preventDefault();
-  const evs=(e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
-  evs.forEach(ev=>W.cur.push(evPt(ev)));
-  drawInk();
-}
-function pUp(e){ if(!W.cur || e.pointerId!==W.pid) return; W.cur=null; W.pid=null; drawInk(); }
-function drawInk(){
-  if(!W.ctx||!W.sc) return;
-  const c=W.ctx, s=W.sc; c.clearRect(0,0,W.cv.width,W.cv.height);
-  const cs=getComputedStyle(document.documentElement);
-  const ink=cs.getPropertyValue('--ink').trim(), warn=cs.getPropertyValue('--warn').trim();
-  c.lineCap='round'; c.lineJoin='round'; c.lineWidth=4.4*s;
-  (W.strokes||[]).forEach((st,i)=>{
-    c.strokeStyle=c.fillStyle=(W.marks && W.marks[i]===false)?warn:ink;
-    if(st.length===1){ c.beginPath(); c.arc(st[0][0]*s, st[0][1]*s, 2.2*s, 0, Math.PI*2); c.fill(); return; }
-    c.beginPath(); c.moveTo(st[0][0]*s, st[0][1]*s);
-    for(let j=1;j<st.length-1;j++){ const mx=(st[j][0]+st[j+1][0])/2, my=(st[j][1]+st[j+1][1])/2; c.quadraticCurveTo(st[j][0]*s, st[j][1]*s, mx*s, my*s); }
-    const last=st[st.length-1]; c.lineTo(last[0]*s, last[1]*s); c.stroke();
-  });
-}
+/*HANDWRITING*/
+/*INK_JS*/
 
 /* ----- Cards ----- */
 function nextCard(pool){
@@ -2078,7 +1926,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='2.0.0';
+  const ver='2.0.1';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
@@ -2091,6 +1939,14 @@ function renderSettings(v){
       <p class="note" style="margin:0 0 8px">${esc(t('set.reviewnote'))}</p>
       <div class="set-row"><label for="set-gap">${esc(t('set.gaplabel'))}</label>
         <select id="set-gap" class="sel" data-chg="maxgap">${GAP_OPTS.map(gv=>`<option value="${gv}"${(+S.set.maxGap||0)===gv?' selected':''}>${esc(t('gap.'+gv))}</option>`).join('')}</select></div>
+    </section>
+    <section class="set-sec"><h2>${esc(t('writing'))}</h2>
+      <div class="set-row"><label for="set-strictness">${esc(t('ink.strictness'))}</label>
+        <select id="set-strictness" class="sel" data-chg="strictness" aria-describedby="strictness-note">
+          ${['gentle','standard','strict'].map(level=>`<option value="${level}" ${S.set.strictness===level?'selected':''}>${esc(t('ink.'+level))}</option>`).join('')}
+        </select>
+      </div>
+      <p class="note" id="strictness-note" aria-live="polite">${esc(t('ink.'+S.set.strictness+'Note'))}</p>
       <label class="switch"><input type="checkbox" id="set-readfirst" data-chg="readfirst" ${S.set.readFirst?'checked':''}> ${esc(t('set.readfirst'))}</label>
       <p class="note" style="margin:0">${esc(t('set.readfirstnote'))}</p></section>
     ${remSection()}
@@ -2374,16 +2230,21 @@ const ACT={
     if($('#options').open) showOptions('rows',b);
   },
   hint(){ W.showHint=!W.showHint; render(); },
-  undo(){ if(W.checked) return; W.strokes.pop(); drawInk(); if(!W.strokes.length){ const b=$('[data-act="check"]'); if(b) b.textContent=t('showme'); } },
-  clear(){ if(W.checked) return; W.strokes=[]; drawInk(); const b=$('[data-act="check"]'); if(b) b.textContent=t('showme'); },
-  trace(){ S.set.trace=!S.set.trace; save(); const b=$('[data-act="trace"]'); if(b) b.setAttribute('aria-pressed',S.set.trace); W.anim++; W.orderShown=false; renderGuide(); },
-  order(){ if(inLesson()) useJourneyHint(); playOrder(); },
+  undo(){ if(!W.checked){ W.strokes.pop(); updatePen(); } },
+  clear(){ if(!W.checked){ W.strokes=[]; updatePen(); } },
+  trace(){ toggleTrace(); },
+  selectstroke(b){ focusStroke(+b.dataset.index); },
+  order(){
+    if(inLesson() && !W.checked) markGuided();
+    if(W.checked) focusStroke(null);
+    playOrder();
+  },
   check(){
-    if(inLesson()) return journeyInk();
-    const res=compareStrokes(W.strokes, W.item.ch);
-    W.checked=true; W.marks=res.marks; W.msg=res.msg; W.verdict=res.pass?'ok':(W.strokes.length?'off':'');
-    W.suggest=res.pass?1:0; W.anim++; render();
-    if(!W.strokes.length) setTimeout(()=>{ if(W.checked){ playOrder(); } },300);
+    if(W.checked) return;
+    const result=checkWriting();
+    if(inLesson()) return journeyInk(result);
+    render();
+    if(!W.strokes.length) playOrder();
   },
   chstart(){ chartStart(); },
   chstop(){ chartFinish('stopped'); },
@@ -2545,6 +2406,11 @@ const INP={
   q(t){ R.query=t.value; R.open=null; $('#vlist').innerHTML=lookList(); }
 };
 const CHG={
+  strictness(el){
+    S.set.strictness=el.value;
+    $('#strictness-note').textContent=t('ink.'+el.value+'Note');
+    save();
+  },
   script(el){ ACT.set({dataset:{k:'script',v:el.value}}); $('#script').focus({preventScroll:true}); },
   readfirst(el){ S.set.readFirst=el.checked; W.item=null; save(); render(); const c=$('#set-readfirst'); if(c) c.focus({preventScroll:true}); },
   romaji(el){ S.set.romaji=el.checked; writeLocal(); render(); const c=$('[data-chg="romaji"]'); if(c) c.focus({preventScroll:true}); },

@@ -158,6 +158,7 @@ function enterTask(resume=false){
   if(!q) return completeRun();
   Trip.writeTask=null;
   if(!resume){
+    delete r.ink;
     r.help=false; r.result=null; r.reveal=false; r.input=''; r.picked=[]; r.choices=[];
     if(q.kind==='build') r.choices=pieces(WORDS.get(q.id).jp);
     if(['recognize','apply','listen','listenText','meaning','choose'].includes(q.kind)) r.choices=questionChoices(q,r);
@@ -170,10 +171,9 @@ function enterTask(resume=false){
 function useJourneyHint(){
   Trip.run.help=true; storeLesson();
 }
-function journeyInk(){
-  const res=compareStrokes(W.strokes,W.item.ch);
-  W.checked=true; W.marks=res.marks; W.msg=res.msg; W.verdict=res.pass?'ok':'off'; W.anim++;
+function journeyInk(res){
   if(!W.strokes.length) useJourneyHint();
+  saveLessonInk();
   scoreTask(res.pass);
 }
 function scoreTask(ok,wrong=null){
@@ -249,7 +249,9 @@ function taskHeading(q){
   return tr(title[q.kind]||q.kind);
 }
 function audioControl(big=false){
-  return `<div class="jplayers">${jbutton('play',icon('audio')+(big?jt('hear'):''),'btn player',`aria-label="${jt('hear')}"`)}${jbutton('slow',jt('slow'),'btn small ghost')}</div>`;
+  const r=Trip.run;
+  const slow=jt('slow')+(KBY[r.queue[r.i].id]?' ×2':'');
+  return `<div class="jplayers">${jbutton('play',icon('audio')+(big?jt('hear'):''),'btn player',`aria-label="${jt('hear')}"`)}${jbutton('slow',slow,'btn small ghost')}</div>`;
 }
 function modelAnswer(q){
   const w=WORDS.get(q.id);
@@ -309,10 +311,11 @@ function renderLesson(v){
   const intro=['discover','study'].includes(q.kind), infinite=r.mode==='endless';
   const count=infinite?jt('question',{n:r.attempts+(result?0:1)}):jt('count',{n:r.i+1,total:r.queue.length});
   const label=r.mode==='boss'?'boss':infinite?'endless':r.mode==='pairs'?'pair':r.mode==='review'?'review':'lesson';
-  const feedback=result?`<section class="jfeedback ${result.correct?'yes':'no'}" role="status">
-    <div class="jverdict">${icon(result.correct?'check':'review')}${jt(result.correct?'knew':r.help?'hintUsed':'miss')}</div>
+  const guided=q.kind==='write' && r.help;
+  const feedback=result?`<section class="jfeedback ${result.correct?'yes':'no'}${guided?' guided':''}" role="status">
+    <div class="jverdict">${icon(result.correct?'check':'review')}${guided?esc(t('ink.assisted')):jt(result.correct?'knew':r.help?'hintUsed':'miss')}</div>
     ${q.kind!=='write'?modelAnswer(q):''}
-    ${q.kind!=='write'&&q.kind!=='listen'&&q.kind!=='listenText'?jbutton('play',icon('audio')+jt('hear'),'btn small ghost'):''}
+    ${q.kind!=='write'&&q.kind!=='listen'&&q.kind!=='listenText'?audioControl(true):''}
     </section>`:'';
   let actions='';
   if(intro||result) actions=jprimary('next',intro?tr('ready'):r.i===r.queue.length-1&&!infinite?tr('finish'):t('next'));
@@ -322,14 +325,14 @@ function renderLesson(v){
     <div><strong>${jt(label)}</strong> · ${count}</div><span>${flame} ${r.combo}×</span></div>
     ${infinite?'':jbar(r.i+(result?1:0),r.queue.length)}
     <section class="question-card side-card">
-      <h2>${esc(taskHeading(q))}</h2>${questionBody(q,r)}
+      <h2>${esc(guided || (result && q.kind==='write') ? t('writing') : taskHeading(q))}</h2>${questionBody(q,r)}
     </section>
     ${feedback}
     <div class="jactions">${actions}${infinite?jbutton('finish',jt('leave'),'btn ghost'):''}</div>`;
   if(q.kind==='write'){
     if(Trip.writeTask!==q){
       setWrite('kw:'+q.id); W.isNew=false; Trip.writeTask=q;
-      if(result){ W.checked=true; W.msg=t('cmp.model',{strokes:tn('strokes',strokeCount(q.id))}); }
+      restoreLessonInk(r);
     }
     renderWrite($('#j-write'),[KBY[q.id]],true);
   }

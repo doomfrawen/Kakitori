@@ -4,9 +4,9 @@ Learn Japanese through reading, listening and handwriting practice on your phone
 
 ## Start a Journey
 
-Kakitori 2.0.0 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
+Kakitori 2.0.1 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
 
-- Hear a character, type its reading, write it and find it in a word. The course includes 372 words, phrases and sentences with synthesized Japanese audio. Use **Slow** to replay a difficult phrase.
+- Hear a character, type its reading, write it and find it in a word. The course includes 372 words, phrases and sentences with synthesized Japanese audio. Use **Slow** to replay a difficult phrase. For a single kana, **Slow ×2** plays the sound twice with a pause.
 - Pause a lesson with **×** and resume it on the same device. At the end, retry missed questions or take a **Boss battle**. Answer at least 80% correctly without hints to earn a passport stamp.
 - Choose **Endless practice** for a continuous session. It brings back misses and mixes in due reviews. **Tricky pairs** lets you work on specific kana you confuse.
 - Pick a personal goal under **My goal**. You can track 30 words, 20 sentences or 10 conversations. The weekly mission counts days you studied.
@@ -26,6 +26,13 @@ The interface and kana memory hints support English, Español, Français, Deutsc
 Open [Kakitori on GitHub Pages](https://doomfrawen.github.io/Kakitori/). On iPhone, open the page in Safari and tap **Share → Add to Home Screen**. The web app can work offline after the first successful load and cache installation.
 
 On Android 8.0 or later, install a signed `Kakitori.apk` from a trusted build. The app includes its lessons, fonts and Japanese audio. Listening works without a microphone, a separate voice download or a Kakitori account.
+
+## Handwriting
+
+- Under **Settings → Writing → Stroke strictness**, choose **Gentle** for extra room with proportions and uneven lines, **Standard** for the original distance tolerance or **Strict** for closer matching. Gentle is the default. All three check count, order and direction.
+- Tap **Trace** before checking to show the numbered guide under your pen. Tap **Hide trace** to continue on your own. In Journey, using Trace or Stroke order counts as guided practice for that question.
+- After checking, compare your writing with the model. A checkmark indicates a matched stroke and a cross identifies one to review. Tap a stroke number to isolate it in both grids. If the counts differ, compare the two drawings and the total number of strokes.
+- The stroke checker compares paths to a reference character. It can still misjudge similar shapes or individual writing styles.
 
 ## Practice tips
 
@@ -56,6 +63,7 @@ Update all devices to 2.0 before syncing. Older versions can overwrite the stamp
 | `src/app.template.html` | The app template and core study logic |
 | `src/journey.js`, `src/lesson.js`, `src/journey.css`, `src/travel.svg` | Journey map, lessons, exercises and illustrations |
 | `src/curriculum.js`, `src/chunks.js`, `src/journey.*.json` | Japanese course content, sentence tiles and localized Journey controls |
+| `src/ink.js`, `src/ink.css`, `src/handwriting.js` | Writing pad, stroke feedback and scoring |
 | `src/scheduler.js`, `src/vendor/ts-fsrs.min.js` | Review scheduling and the bundled FSRS-7 implementation |
 | `src/voices.zip`, `tools/build_voices.py` | Offline MP3 clips and their generator |
 | `src/practice.js`, `src/practice.css`, `src/art.svg` | Practice controls, layout and original illustrations embedded by the build |

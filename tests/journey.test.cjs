@@ -97,7 +97,8 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
         await pick(readings[q.id]);
         break;
       case 'write':
-        assert.equal(await page.locator('[data-act=trace]').isVisible(),false);
+        assert.equal(await page.locator('[data-act=trace]').isVisible(),true);
+        assert.equal(await count('#guide path'),0);
         if(q.id==='い') await writeI();
         else await click('#j-write [data-act=check]');
         break;
@@ -332,4 +333,108 @@ test('a conversation goal requires listening, while reading a short sign is not 
   await action('pause');
   await click('[data-tab=progress]');
   assert.equal(await text('.insights .jgoal strong'),'1 / 10');
+});
+
+test('stroke feedback separates the model, marks mistakes and can isolate a reversed stroke',async()=>{
+  await open({srs:{'kw:か':{b:1,d:1,n:1,c:1}}},{viewport:{width:390,height:844}});
+  await action('review');
+  assert.equal(await count('#guide path'),0);
+  const box=await page.locator('#ink').boundingBox();
+  const move=(x,y)=>page.mouse.move(box.x+x*box.width/109,box.y+y*box.height/109);
+  const strokes=[
+    [[25,38],[35,39],[48,36],[56,36],[62,44],[60,64],[54,82],[48,88],[41,84]],
+    [[49,17],[48,28],[41,41],[35,55],[30,67],[21,84]],
+    [[95,56],[90,41],[76,31]]
+  ];
+  for(const [start,...points] of strokes){
+    await move(...start);
+    await page.mouse.down();
+    for(const point of points) await move(...point);
+    await page.mouse.up();
+  }
+  await click('[data-act=check]');
+  assert.equal(await count('.ink-review figure'),2);
+  assert.equal(await count('.stroke-tag.matched'),2);
+  assert.equal(await count('.stroke-tag.missed'),1);
+  assert.match(await text('.feedback'),/Stroke 3 goes the other way/);
+  await click('.stroke-tag.missed');
+  assert.equal(await count('#answer path.fade'),2);
+  assert.equal(await count('#stroke-starts text.fade'),2);
+  await click('[data-act=order]');
+  assert.equal(await count('#answer path.anim'),3);
+  assert.equal(await count('.stroke-tag[aria-pressed=true]'),0);
+  await action('pause');
+  await page.reload();
+  await action('resume');
+  assert.equal(await count('.stroke-tag.missed'),1);
+  assert.equal((await state()).srs['kw:か'].n,2);
+  assert.equal((await state()).srs['kw:か'].hints,0);
+  await action('next');
+  assert.equal(await run(),null);
+});
+
+test('trace is opt-in, follows the current exercise and cannot award independent recall',async()=>{
+  await open({set:{trace:true},srs:{'kw:い':{b:1,d:1,n:1,c:1},'kw:え':{b:1,d:2,n:1,c:1}}});
+  await action('review');
+  const trace='[data-act=trace]';
+  assert.equal(await page.locator(trace).getAttribute('aria-pressed'),'false');
+  await click(trace);
+  assert.equal(await count('#guide path'),2);
+  await action('pause');
+  await page.reload();
+  await action('resume');
+  assert.equal(await count('#guide text'),2);
+  await click(trace);
+  assert.equal(await count('#guide path'),0);
+  await writeI();
+  assert.equal(await count('.stroke-tag.matched'),2);
+  assert.equal(await count('.jfeedback.guided'),1);
+  const entry=(await state()).srs['kw:い'];
+  assert.equal(entry.hints,1);
+  assert.equal(entry.solo,false);
+  assert.equal((await run()).score,0);
+  await action('next');
+  assert.equal(await count('#guide path'),0);
+  assert.equal((await run()).ink,undefined);
+  assert.equal((await state()).set.trace,true);
+});
+
+test('old saves start on Gentle and strictness persists across app restarts',async()=>{
+  await open({v:1,set:{readFirst:false,goal:10}},{viewport:{width:320,height:568}});
+  await click('#gear');
+  const menu=page.locator('#set-strictness');
+  assert.equal(await menu.inputValue(),'gentle');
+  assert.deepEqual(await menu.locator('option').allTextContents(),['Gentle','Standard','Strict']);
+  await menu.selectOption('standard');
+  assert.match(await text('#strictness-note'),/same tolerance/);
+  await menu.selectOption('strict');
+  await click('[data-act=settingsclose]');
+  await page.reload();
+  await click('#gear');
+  assert.equal(await menu.inputValue(),'strict');
+  assert.equal((await state()).set.readFirst,false);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+});
+
+test('slow replay plays a short kana twice, and leaving cancels the repeat',async()=>{
+  await open({srs:{'kl:か':{b:1,d:1,n:1,c:1}}});
+  await page.evaluate(()=>{
+    const Player=window.Audio;
+    window.times=[];
+    window.Audio=function(src){
+      const player=new Player(src);
+      player.addEventListener('playing',()=>window.times.push(player.playbackRate));
+      return player;
+    };
+  });
+  await action('review');
+  await page.waitForFunction(()=>window.times.length===1);
+  await action('slow');
+  await page.waitForFunction(()=>window.times.length===3);
+  assert.deepEqual(await page.evaluate(()=>window.times),[1,.82,.82]);
+  await action('slow');
+  await page.waitForFunction(()=>window.times.length===4);
+  await action('pause');
+  await page.waitForTimeout(1000);
+  assert.equal(await page.evaluate(()=>window.times.length),4);
 });

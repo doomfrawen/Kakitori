@@ -115,7 +115,6 @@ button.map-pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
 #j-write .prompt{justify-content:center;margin:0}
 #j-write .cell{width:min(100%,max(204px,37vh),325px)}
 #j-write .feedback:empty{display:none}
-#j-write .tool[hidden]{display:none}
 #j-write .actions{margin-top:14px}
 #j-write .actions:empty{display:none}
 .chunks,.foot-actions,.words{justify-content:center}
