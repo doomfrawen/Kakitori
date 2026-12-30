@@ -1,0 +1,209 @@
+/* The guided path shares navigation and goal controls with free practice. */
+.tabs button{padding-inline:14px}
+body[data-tab=journey] #practice{order:initial}
+body[data-tab=journey] .goal-card{order:0}
+body[data-tab=journey] .goal-card .reader{display:none}
+body[data-tab=journey] .goal-head,body[data-tab=journey] .goal-count{padding-right:0}
+body[data-tab=journey] .goal-head{justify-content:space-between}
+.scene,.map-card{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;box-shadow:var(--depth);border:1px solid #dfd9f1}
+.scene{background:linear-gradient(153deg,#e3ddff 0%,#faf3ff 44%,#ffdfce 100%);color:#282346;min-height:304px;display:flex;align-items:flex-start;padding:32px}
+.scene .vista{height:55%;z-index:-1}
+.traveler{width:100px}
+.scene .traveler{width:33%;position:absolute;right:4%;bottom:6%;filter:drop-shadow(0 5px 1px #43217814);animation:arrive .42s ease-out both}
+@keyframes arrive{from{transform:translateY(8px)}to{transform:translateY(0)}}
+.hero-copy{position:relative;width:66%;padding-bottom:78px}
+.hero-copy h2{font-size:clamp(30px,3.2vw,40px);letter-spacing:-1px;font-weight:900;margin:17px 0 6px;line-height:1.12;text-wrap:balance}
+.hero-copy p{margin:0;font-weight:700;color:#575071;font-size:16px}
+.location{display:inline-flex;align-items:center;gap:7px;font-weight:850;font-size:14px;color:#5c3fc4}
+.location .icon{width:18px}
+.location i{height:4px;width:4px;background:currentColor;border-radius:50%}
+.peek{display:flex;gap:7px;margin-top:20px}
+.peek span{font-size:26px;font-weight:600;width:44px;line-height:44px;text-align:center;background:#ffffffeb;box-shadow:0 2px 0 #8a7fca33;border:1px solid #fff;border-radius:12px}
+.jprimary{border-radius:15px;width:100%;gap:12px;min-height:54px;font-size:17px;box-shadow:0 4px 0 color-mix(in srgb,var(--ai),#110731 25%)}
+.scene+.jprimary{margin-top:18px}
+.plan,.section-title,.shortcut,.jgoal>div:first-child,.lesson-top,.foot-actions,.basic-tally,.companion,.lesson-top span,.new-stamp,.jverdict,.stop-row,.stop-row span,.jplayers,.discovery>div:first-child,.results,.stop-row i,.map-pin,.stamp-line,.stamp-line i,.targets .btn{display:flex;align-items:center}
+.plan{justify-content:center;gap:8px;font-size:14px;color:var(--ink-2);margin-top:18px;text-align:center}
+.plan .icon{color:var(--ai);height:17px}
+.section-title{margin:24px 0 12px;justify-content:space-between;gap:10px}
+.shortcuts,.stat-blocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.shortcut{position:relative;background:var(--surface);border-radius:17px;padding:17px 8px;flex-direction:column;gap:10px;line-height:1.2;justify-content:flex-start;color:var(--ink);font-weight:800;font-size:15px;border:1px solid var(--line);box-shadow:var(--depth);overflow-wrap:anywhere}
+.shortcut .icon,.week-mission>.set-head .icon:not(button .icon){color:var(--ai);background:var(--ai-soft);width:40px;height:40px;padding:9px;border-radius:13px;stroke-width:2.2}
+.shortcut:nth-child(2) .icon{color:#177e79;background:#d9f5f1}
+.shortcut:nth-child(3) .icon,.week-mission>.set-head .icon:not(button .icon){color:#ac610f;background:#fff0d2}
+.shortcut b{position:absolute;right:8px;top:8px;color:var(--ai);font-size:13px}
+.review-now{margin-top:14px;color:var(--ai)}
+.stamp-line{flex-wrap:wrap;gap:7px;padding:3px 0}
+.stamp-line i,.stop-row i,.map-pin{background:var(--sunk);border:1.5px dashed var(--line);color:var(--ink-2);font-weight:800;font-size:14px;font-style:normal;border-radius:50%;width:34px;height:34px;justify-content:center;flex:none}
+.stamp-line .win{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.stamp-line .now,.here i,.map-pin.here{background:var(--ai);color:var(--ai-ink);border-color:transparent}
+.week-mission p,.jgoal>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;line-height:1.4;font-weight:650;margin:12px 0 10px;color:var(--ink-2)}
+.jgoal strong,.week-mission p b{font-weight:850;color:var(--ink);white-space:nowrap}
+.jgoal span,.stop-row div,.companion div,.shortcuts span{min-width:0;overflow-wrap:anywhere}
+.jdivider{border-top:1px solid var(--line);margin:22px 0 12px}
+.companion{gap:16px;padding:16px 18px}
+.companion .traveler{width:78px;flex:none}
+.companion b{font-size:17px;font-weight:850}
+.companion p{font-size:14px;color:var(--ink-2);margin:4px 0 0}
+.map-card{background:var(--surface);border-color:var(--line)}
+.atlas{position:relative;background:linear-gradient(160deg,#e2deff 0%,#f4eeff 50%,#d7e7ff);aspect-ratio:380/270}
+.atlas>svg{position:absolute;inset:0;width:100%;height:100%}
+.map-title{position:absolute;left:5%;top:7%;font-size:15px;color:#55448d;max-width:50%}
+.map-title b{display:block;color:#312657;font-size:19px}
+.map-pin{position:absolute;transform:translate(-50%,-50%);background:#fff;border:2px solid white;color:#664ec4;box-shadow:0 2px 7px #4824794d}
+button.map-pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+.map-pin.here{border-color:white;background:#664ac3;color:white}
+.map-pin:focus-visible{z-index:5}
+.stops{padding:12px}
+.stop-row{padding:12px;gap:14px;width:100%;text-align:left;border:0;background:none;border-radius:14px}
+.stop-row.here{background:var(--ai-soft)}
+.stop-row div{flex:1}
+.stop-row small{display:block;color:var(--ink-2);font-size:14px}
+.stop-row span{gap:6px;font-size:14px;font-weight:700}
+.stop-row .icon{width:17px}
+.stop-row span .icon{color:#db962c}
+.targets .btn{justify-content:flex-start;text-align:left;padding:15px;gap:14px}
+.targets .btn+.btn{margin-top:12px}
+.targets .btn[aria-pressed=true]{background:var(--ai-soft);color:var(--ai);border-color:var(--ai)}
+.insights .set-head h2{margin:0}
+.insights .edit{white-space:nowrap}
+.insights .jgoal{margin:12px 0 22px}
+.stat-blocks>div,.results>div{font-size:14px;text-align:center;background:var(--paper);color:var(--ink-2);border-radius:14px;padding:12px 8px;line-height:1.35;overflow-wrap:anywhere}
+.stat-blocks b,.results b{display:block;color:var(--ai);font-size:24px;font-weight:850}
+.meaning-note{font-size:14px;margin:14px 0 0}
+.meaning-note summary{cursor:pointer;color:var(--ai);font-weight:750}
+.pair-list,.words,.chunks{display:flex;flex-wrap:wrap;gap:8px}
+.pair-list .btn{font-size:14px;color:var(--ink-2)}
+.pair-list span,.words span{font-size:20px;color:var(--ink)}
+/* Lessons stay within reach when the keyboard is open. */
+.session .app{display:block;max-width:718px;padding-top:clamp(12px,3vh,34px)}
+.session .top,.session #practice{display:none}
+.session .toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.lesson-top{justify-content:space-between;gap:12px;margin:0 0 12px;color:var(--ink-2)}
+.lesson-top span{gap:5px;font-weight:850;color:var(--ink)}
+.lesson-top .icon-btn{background:var(--surface);border:1px solid var(--line)}
+.lesson-top div{font-size:16px;font-weight:650;text-align:center}
+.lesson-top strong{color:var(--ink)}
+.question-card,.lesson-summary{margin-top:20px;text-align:center}
+.question-card{padding:30px 28px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.question-card h2{font-weight:800;font-size:23px;text-wrap:balance}
+.question-card p,.word-model p,.jfeedback p,.lesson-summary p{color:var(--ink-2);margin:0;text-wrap:pretty}
+.question-card .choices,.question-card .type-row{width:100%;margin:0}
+.question-card .three-choices{grid-template-columns:1fr}
+.question-card .three-choices .choice{min-height:56px}
+.question-card .choice{min-height:80px}
+.question-card .choice span{font-size:32px}
+.question-card .text-choices .choice,.question-card .text-choices .choice span{font-size:17px;line-height:1.35}
+.jp-text,.jp-text [lang=ja]{font-size:30px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.speech-part{display:inline-block;max-width:100%;margin-inline:.13em}
+.jp-text mark{background:var(--ai-soft);border-radius:10px;color:var(--ai);border-bottom:2px solid var(--ai)}
+.jglyph{font-size:clamp(84px,15vh,150px);font-weight:600;line-height:1.2}
+.discovery,.word-model,.jfeedback{display:flex;flex-direction:column;align-items:center;gap:14px}
+.discovery>div:first-child{gap:22px;justify-content:center}
+.discovery>div>strong{font-size:46px;color:var(--ai);font-weight:850}
+.discovery p,.word-model p{font-size:17px;max-width:36ch}
+.word-model strong{font-size:22px;font-weight:800;line-height:1.25}
+.jplayers{justify-content:center;gap:8px}
+.player{border-color:transparent;background:var(--ai-soft);color:var(--ai);border-radius:99px;min-height:48px;gap:9px}
+.player .icon{width:24px;height:24px}
+.subkana{font-size:18px;color:var(--ink-2)}
+.jactions{margin-top:19px;text-align:center}
+.jactions .btn.ghost{min-height:44px;margin-top:8px}
+.jfeedback{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:16px;text-align:center;gap:5px;font-size:16px;scroll-margin-bottom:18px}
+.jfeedback.no{background:var(--pen-soft);color:var(--pen)}
+.jfeedback.yes{background:var(--good-soft);color:var(--good)}
+.jfeedback b,.jfeedback b span,.jfeedback strong,.jfeedback .jp-text{color:var(--ink);font-size:18px}
+.jverdict{font-weight:850;gap:8px}
+.jfeedback .btn.ghost{color:inherit}
+#j-write{width:100%}
+#j-write .prompt{justify-content:center;margin:0}
+#j-write .cell{width:min(100%,max(204px,37vh),325px)}
+#j-write .feedback:empty{display:none}
+#j-write .actions{margin-top:14px}
+#j-write .actions:empty{display:none}
+.chunks,.foot-actions,.words{justify-content:center}
+.chunks .btn{padding:6px 11px;font-size:20px}
+.answer-zone{width:100%;padding:10px;border:1.5px dashed var(--ai);border-radius:14px;background:var(--ai-soft);min-height:72px}
+.lesson-summary .traveler{width:120px;margin-bottom:12px}
+.lesson-summary h1{font-size:28px}
+.lesson-summary p{margin-top:14px}
+.lesson-summary h2{margin-bottom:10px}
+.results{gap:10px;margin:20px 0}
+.results>div{flex:1}
+.new-stamp{justify-content:center;color:var(--ai)!important;gap:8px}
+.lesson-summary .jprimary{margin-top:20px}
+.foot-actions{flex-wrap:wrap;gap:12px;margin-top:16px}
+@media(hover:hover){
+  .shortcut:hover,.targets .btn:hover{border-color:var(--ai)}
+  .stop-row:hover{background:var(--ai-soft)}
+}
+@media(min-width:841px) and (max-width:1040px){
+  .tabs button{padding-inline:9px;gap:6px;font-size:15px}
+  .top-inner{gap:8px}
+  .hero-copy{width:74%}
+  .scene{padding:24px}
+  .peek span{font-size:21px;width:36px;line-height:36px}
+}
+@media(max-width:840px){
+  .tabs button{padding-inline:0}
+  .scene{padding:24px}
+  .session .app{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+  .session .toast{max-width:88%}
+  .week-mission,.companion,.goal-card{order:0}
+  body[data-tab=journey] #practice{gap:16px}
+  body[data-tab=progress] .p-sec.insights{margin-top:0}
+}
+@media(max-width:520px){
+  .scene{min-height:240px;padding:20px;border-radius:21px}
+  .hero-copy{width:82%;padding-bottom:82px}
+  .hero-copy h2{font-size:30px;margin:12px 0 5px}
+  .hero-copy p{max-width:100%;font-size:14px;text-wrap:balance}
+  .location{gap:5px;font-size:13px}
+  .peek{gap:4px;margin-top:14px}
+  .peek span{font-size:19px;width:31px;line-height:32px;border-radius:9px}
+  .scene .vista{height:46%}
+  .scene .traveler{width:37%;right:1%;bottom:4%}
+  .shortcuts{gap:8px}
+  .shortcut{font-size:13px;padding:13px 4px;gap:7px;border-radius:14px}
+  .shortcut .icon{width:36px;height:36px;padding:7px}
+  .plan{font-size:13px}
+  .plan .icon{display:none}
+  .section-title{margin-top:20px}
+  .section-title h2,.view-title h1{font-size:21px}
+  .view-title .edit{font-size:14px;gap:5px}
+  .section-title .edit{font-size:13px}
+  .stamp-line{gap:6px}
+  .stamp-line i{width:29px;height:29px}
+  .map-title{font-size:12px;max-width:55%}
+  .map-title b{font-size:14px}
+  .stops{padding:6px}
+  .stop-row{padding:10px 6px;gap:8px;font-size:15px}
+  .stop-row small{font-size:13px}
+  .map-pin{width:29px;height:29px}
+  .insights .set-head{flex-wrap:wrap}
+  .stat-blocks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat-blocks>div{font-size:13px}
+  .stat-blocks b{font-size:21px}
+  .question-card{padding:22px 14px;gap:16px}
+  .question-card h2{font-size:21px}
+  .question-card .choice{min-height:64px}
+  .question-card .text-choices .choice{font-size:15px;padding:8px 4px}
+  .question-card .text-choices .choice span{font-size:17px}
+  .question-card .choices{gap:8px}
+  .jp-text,.jp-text [lang=ja]{font-size:26px}
+  .jfeedback{font-size:15px}
+  .lesson-summary h1{font-size:25px}
+  .lesson-top div{font-size:14px}
+  .lesson-top{margin-bottom:9px}
+  .session .app{padding-top:12px}
+  .jprimary{font-size:16px;min-height:50px}
+}
+@media(max-width:374px){
+  .hero-copy{width:90%}
+  .peek span{width:28px;line-height:30px}
+  .hero-copy p{font-size:13px}
+  .scene{padding:15px}
+  .scene .traveler{width:35%}
+  .jprimary{font-size:15px}
+  .view-title h1{font-size:20px}
+  .tabs button{font-size:11px}
+}

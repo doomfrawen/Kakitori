@@ -8,10 +8,19 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -29,6 +38,9 @@ import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -38,6 +50,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private LinearLayout root;
     private View topBar, bottomBar;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile JapaneseSpeech speech;
+    private volatile boolean resumed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +68,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/1.10.0");
+        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.5");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -78,8 +93,8 @@ public class MainActivity extends Activity {
                 readAsset("index.html"), "text/html", "utf-8", null);
     }
 
-    private static final int PAPER_LIGHT = 0xFFEDF0EE, SURFACE_LIGHT = 0xFFFAFBFA;
-    private static final int PAPER_DARK = 0xFF10141B, SURFACE_DARK = 0xFF181E28;
+    private static final int PAPER_LIGHT = 0xFFF8F8FC, SURFACE_LIGHT = 0xFFFFFFFF;
+    private static final int PAPER_DARK = 0xFF161623, SURFACE_DARK = 0xFF212132;
 
     /**
      * The page fills the screen between two strips that sit under the status bar and the navigation bar.
@@ -151,7 +166,6 @@ public class MainActivity extends Activity {
                 });
     }
 
-    /** Calls the page makes into the app: theme bars and the daily reminder. */
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -171,9 +185,7 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
                 pack = "";
             }
-            final String quoted = JSONObject.quote(pack)
-                    .replace(String.valueOf((char) 0x2028), "\\u2028")
-                    .replace(String.valueOf((char) 0x2029), "\\u2029");
+            final String quoted = jsString(pack);
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed()) {
                     web.evaluateJavascript("if(window.kakitoriImportStudyPack) window.kakitoriImportStudyPack(" + quoted + ")", null);
@@ -182,7 +194,196 @@ public class MainActivity extends Activity {
         }, "Kakitori study pack").start();
     }
 
+    private static String jsString(String text) {
+        return JSONObject.quote(text)
+                .replace(String.valueOf((char) 0x2028), "\\u2028")
+                .replace(String.valueOf((char) 0x2029), "\\u2029");
+    }
+
+    private void voiceChanged() {
+        if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('kakitori-voice'))", null);
+    }
+
+    /** WebView bridge calls run on a worker. Only the current session may update the page. */
+    private final class JapaneseSpeech extends UtteranceProgressListener {
+        final TextToSpeech engine;
+        volatile boolean ready;
+        private long serial;
+        private String active, requestId;
+
+        JapaneseSpeech() {
+            // Some engines report failure synchronously, before the constructor returns.
+            engine = new TextToSpeech(getApplicationContext(), status -> main.post(() -> init(status)));
+        }
+
+        private void init(int status) {
+            if (speech != this) return;
+            try {
+                if (status == TextToSpeech.SUCCESS
+                        && engine.setOnUtteranceProgressListener(this) == TextToSpeech.SUCCESS) {
+                    ready = selectVoice();
+                }
+            } catch (RuntimeException ignored) { }
+            voiceChanged();
+        }
+
+        private boolean selectVoice() {
+            Set<Voice> voices = engine.getVoices();
+            if (voices == null) return false;
+            ArrayList<Voice> sorted = new ArrayList<>(voices);
+            sorted.sort((a, b) -> Integer.compare(b.getQuality(), a.getQuality()));
+            for (Voice v : sorted) {
+                if (!"ja".equals(v.getLocale().getLanguage()) || v.isNetworkConnectionRequired()) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                if (engine.setVoice(v) == TextToSpeech.SUCCESS) return true;
+            }
+            return false;
+        }
+
+        // Queue the pause and second reading together so stop() cancels both.
+        // Internal IDs are unique even when the page reuses a request ID.
+        synchronized boolean play(String text, float rate, boolean repeat, String id) {
+            if (speech != this || !resumed || !ready || text == null || text.trim().isEmpty()
+                    || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
+            active = "ja-" + (++serial) + "-";
+            requestId = id;
+            try {
+                if (queue(text, rate, repeat)) return true;
+            } catch (RuntimeException ignored) { }
+            // The caller handles false immediately. Ignore callbacks for a partial queue.
+            stop();
+            return false;
+        }
+
+        private boolean queue(String text, float rate, boolean repeat) {
+            if (engine.setSpeechRate(rate) != TextToSpeech.SUCCESS) return false;
+            String first = active + (repeat ? "first" : "last");
+            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, first) != TextToSpeech.SUCCESS) return false;
+            if (!repeat) return true;
+            if (engine.playSilentUtterance(240, TextToSpeech.QUEUE_ADD, active + "pause")
+                    != TextToSpeech.SUCCESS) return false;
+            return engine.speak(text, TextToSpeech.QUEUE_ADD, null, active + "last") == TextToSpeech.SUCCESS;
+        }
+
+        synchronized void stop() {
+            active = null;
+            requestId = null;
+            try { engine.stop(); } catch (RuntimeException ignored) { }
+        }
+
+        @Override public void onStart(String id) { }
+        @Override public void onDone(String id) {
+            if (id == null || !id.endsWith("-last")) return;
+            main.post(() -> {
+                synchronized (this) {
+                    if (active != null && id.startsWith(active)) {
+                        active = null;
+                        requestId = null;
+                    }
+                }
+            });
+        }
+
+        @Override public void onError(String id) {
+            main.post(() -> {
+                synchronized (this) {
+                    if (speech != this || !resumed || active == null || id == null || !id.startsWith(active)) return;
+                    String failed = requestId;
+                    stop();
+                    ready = false;
+                    if (web != null && failed != null) {
+                        web.evaluateJavascript("window.dispatchEvent(new CustomEvent('kakitori-speech-error',"
+                                + "{detail:" + jsString(failed) + "}))", null);
+                    }
+                    voiceChanged();
+                }
+            });
+        }
+    }
+
     public class Bridge {
+        /** Expose only the numbered, bundled pronunciation assets to the lesson. */
+        @JavascriptInterface
+        public String pronunciationClip(int number) {
+            if (number < 1) return null;
+            try (InputStream in = getAssets().open("speech/" + number + ".mp3")) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) > 0) bytes.write(buffer, 0, count);
+                return Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
+            } catch (java.io.IOException missing) {
+                return null;
+            }
+        }
+
+        /** A one-shot status check, with no audio focus, capture or background listener. */
+        @JavascriptInterface
+        public boolean isMusicPlaying() {
+            try {
+                AudioManager audio = getApplicationContext().getSystemService(AudioManager.class);
+                if (audio == null) return false;
+                boolean unclassified = false;
+                List<AudioPlaybackConfiguration> players = audio.getActivePlaybackConfigurations();
+                for (AudioPlaybackConfiguration player : players) {
+                    AudioAttributes attr = player.getAudioAttributes();
+                    int usage = attr.getUsage();
+                    if (usage != AudioAttributes.USAGE_MEDIA && usage != AudioAttributes.USAGE_UNKNOWN) continue;
+                    if (attr.getContentType() == AudioAttributes.CONTENT_TYPE_MUSIC) return true;
+                    if (attr.getContentType() == AudioAttributes.CONTENT_TYPE_UNKNOWN) unclassified = true;
+                }
+                // Some players omit their content type, and some devices omit the player list.
+                // Don't count explicitly labelled speech, movies, alarms or notifications.
+                return (unclassified || players.isEmpty()) && audio.isMusicActive();
+            } catch (RuntimeException unavailable) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean hasJapaneseVoice() {
+            JapaneseSpeech current = speech;
+            return current != null && current.ready;
+        }
+
+        @JavascriptInterface
+        public boolean speakJapanese(String text) {
+            return playJapanese(text, false, false, null);
+        }
+
+        @JavascriptInterface
+        public boolean playJapanese(String text, boolean slow, boolean repeat, String requestId) {
+            return playJapaneseAtRate(text, slow ? 0.60 : 0.85, repeat, requestId);
+        }
+
+        @JavascriptInterface
+        public boolean playJapaneseAtRate(String text, double rate, boolean repeat, String requestId) {
+            if (!Double.isFinite(rate)) return false;
+            float speed = (float) Math.max(0.4, Math.min(1.0, rate));
+            JapaneseSpeech current = speech;
+            return current != null && current.play(text, speed, repeat, requestId);
+        }
+
+        @JavascriptInterface
+        public void stopJapanese() {
+            JapaneseSpeech current = speech;
+            if (current != null) current.stop();
+        }
+
+        @JavascriptInterface
+        public void openVoiceSettings() {
+            runOnUiThread(() -> {
+                for (String action : new String[]{TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA,
+                        "com.android.settings.TTS_SETTINGS", Settings.ACTION_ACCESSIBILITY_SETTINGS}) {
+                    try {
+                        startActivity(new Intent(action));
+                        releaseSpeech();
+                        return;
+                    } catch (RuntimeException ignored) { }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void chooseStudyPack() {
             runOnUiThread(() -> {
@@ -331,6 +532,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        resumed = false;
+        if (speech != null) speech.stop();
         super.onPause();
         if (web != null) web.onPause();
     }
@@ -338,11 +541,31 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         if (web != null) web.onResume();
+        // Recheck installed voices on return from the speech settings screen.
+        if (speech == null || !speech.ready) {
+            releaseSpeech();
+            try {
+                speech = new JapaneseSpeech();
+            } catch (RuntimeException ignored) {
+                voiceChanged();
+            }
+        }
+    }
+
+    private void releaseSpeech() {
+        JapaneseSpeech old = speech;
+        speech = null;
+        if (old != null) {
+            old.stop();
+            old.engine.shutdown();
+        }
     }
 
     @Override
     protected void onDestroy() {
+        releaseSpeech();
         if (web != null) {
             web.destroy();
             web = null;

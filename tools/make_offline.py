@@ -7,6 +7,7 @@ Fonts are subset to the characters the app uses and embedded, so the page
 needs no network for anything except optional sync.
 """
 import base64, json, os, sys
+from pathlib import Path
 from fontTools import subset
 from PIL import Image, ImageDraw, ImageFont
 
@@ -42,13 +43,32 @@ head = '<style>\n' + faces + '</style>\n'
 
 if TARGET == 'android':
     html = src.replace(LINKS, head)
+    # Keep encoded speech out of WebView's startup HTML. The same generator
+    # supplies standalone web playback and the app's numbered native assets.
+    folder = Path(OUT).parent / 'speech'
+    folder.mkdir(exist_ok=True)
+    index = 0
+    for name in ['CLIPS', 'LEARNING_CLIPS']:
+        marker = 'const ' + name + ' = '
+        start = html.index(marker) + len(marker)
+        clips, end = json.JSONDecoder().raw_decode(html, start)
+        lookup = {}
+        for key, encoded in clips.items():
+            index += 1
+            (folder / f'{index}.mp3').write_bytes(base64.b64decode(encoded, validate=True))
+            lookup[key] = index
+        html = html[:start] + json.dumps(lookup, ensure_ascii=False) + html[end:]
+    for old in folder.glob('*.mp3'):
+        if old.stem.isdecimal() and int(old.stem) > index:
+            old.unlink()
+    print('packaged', index, 'speech clips')
     open(OUT, 'w', encoding='utf-8').write(html)
     print('wrote', OUT, len(html.encode()))
     sys.exit(0)
 
 # ---------- iPhone home-screen web app ----------
 os.makedirs(OUT, exist_ok=True)
-VERSION = '1.10.0'
+VERSION = '2.0.5'
 head = '''<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -56,8 +76,8 @@ head = '''<link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kakitori">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#EDF0EE" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#10141B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F8F8FC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161623" media="(prefers-color-scheme: dark)">
 <script>window.RENSHU_PLATFORM='ios';</script>
 ''' + head
 html = src.replace(LINKS, head)
@@ -79,8 +99,8 @@ manifest = {
     "scope": "./",
     "display": "standalone",
     "orientation": "portrait",
-    "background_color": "#EDF0EE",
-    "theme_color": "#EDF0EE",
+    "background_color": "#F8F8FC",
+    "theme_color": "#F8F8FC",
     "icons": [
         {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
         {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
@@ -97,7 +117,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('renshu-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {

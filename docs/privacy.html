@@ -25,35 +25,43 @@
 <body>
 <main>
 <h1>Kakitori privacy policy</h1>
-<p class="date">Effective October 9, 2026</p>
+<p class="date">Updated December 30, 2026 for Kakitori 2.0.5</p>
 
-<div class="short"><p><strong>Kakitori doesn't collect, sell or share any personal information.</strong> There are no accounts, ads, analytics or tracking, and the developer never receives your data.</p></div>
+<div class="short"><p><strong>You can study without an account.</strong> Kakitori has no ads, analytics services or tracking. The developer does not receive or sell your practice data.</p></div>
 
 <h2>What stays on your device</h2>
-<p>Your practice progress and settings (language, theme, review schedule and reminder time) are saved in the app's own storage on your phone, or in your browser for the web version. Deleting the app, clearing its data, or using <em>Start over</em> in Settings erases them.</p>
+<p>Kakitori saves your settings, practice progress and any unfinished lesson in the app or browser on your device. Progress includes lesson stamps, scores, activity dates, review schedules, answer times, hints used and kana you mix up. Kakitori uses this information on your device to choose exercises and schedule reviews.</p>
+<p>If you import a personal study pack in Basics, the pack and individual card ratings stay in local storage. Your daily activity count includes Basics reviews. Kakitori excludes the pack, its ratings and the unfinished lesson from sync and backup codes.</p>
+<p><em>Start over</em> in Settings clears Journey, Kana and Verbs progress and the unfinished lesson. It keeps preferences, sync settings and Basics data. Clear the app’s data or the browser’s site data to remove all local copies. If you use sync, turn it off first to prevent saved progress from returning. Manage remote copies and backup codes separately.</p>
 <p>On Android, if you have turned on device backup in your Google account, Android may include this data in that backup. That backup is run by Google under your account settings.</p>
 
+<h2>Listening and handwriting</h2>
+<p>By default Kakitori plays Japanese recordings by Fukujinzuke and speech generated with VOICEVOX Nemo, all bundled with the app. If you choose Device voice or a clip is unavailable, Kakitori can pass the Japanese text to an offline speech engine on your device to read aloud. Kakitori never records your voice or requests microphone access.</p>
+<p>Kakitori checks your handwriting on the device. While a Journey writing exercise is open or paused, Kakitori keeps its stroke coordinates in the unfinished lesson so you can resume. It drops them when you start a fresh attempt, move on or end the lesson. Synced progress includes which characters you have successfully traced and your review results. Stroke coordinates stay on the device.</p>
+
 <h2>Optional sync</h2>
-<p>Sync is off unless you turn it on. When you do, your progress goes straight from your device to an account you own. It never passes through a server run by the developer.</p>
+<p>GitHub and Google sync are off by default. If you enable either, Kakitori sends your progress over HTTPS directly to the destination you choose. It never passes through a server run by the developer.</p>
 <ul>
-  <li><strong>GitHub:</strong> progress is saved to a private repository in your GitHub account, using a token you create. The token is stored only on your device. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> applies to data stored there.</li>
-  <li><strong>Google:</strong> progress is saved through an Apps Script you set up in your Google account. Anyone who knows your script's address can read and change your progress, so keep it private. <a href="https://policies.google.com/privacy">Google's privacy policy</a> applies.</li>
-  <li><strong>Backup codes:</strong> a backup code is text you copy yourself. Kakitori doesn't send it anywhere.</li>
-  <li><strong>Inside Claude:</strong> when you use Kakitori as an artifact in Claude, progress is saved to your Claude account, under <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a>.</li>
+  <li><strong>GitHub</strong> saves progress to the repository you choose. Use a private repository. Anyone can see your progress if you choose a public one. Kakitori stores the access token locally and sends it to GitHub to authorize sync requests. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> applies.</li>
+  <li><strong>Google</strong> saves progress through an Apps Script you set up in your Google account. Anyone with your script's address can read and change your progress, so keep it private. <a href="https://policies.google.com/privacy">Google's privacy policy</a> applies.</li>
+  <li><strong>Backup codes</strong> contain a copy of your progress and preferences. You decide where to save them. Kakitori doesn't send them anywhere.</li>
+  <li><strong>Claude</strong> can save progress and settings to your Claude account when you use Kakitori as an artifact there. <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a> applies.</li>
 </ul>
 
 <h2>Reminders</h2>
+<p>On Android, when you open Kakitori or start practice, the app can check whether music is playing so it can show a brief notice. This check runs on your phone. It does not record audio, identify songs or send playback information anywhere.</p>
+
 <p>On Android, the daily practice reminder is scheduled on your phone. No server is involved. You can turn reminders off in Kakitori's settings or in your phone's notification settings at any time.</p>
 
 <h2>Internet use</h2>
 <p>The Android app works offline. It only connects to the internet to sync (when you have turned sync on) and when you open a link, such as a setup page.</p>
-<p>The iPhone web version is downloaded from GitHub Pages. Like any web host, GitHub may record technical details such as your IP address when the page loads. After the first visit it also works offline, and it doesn't load anything from other sites.</p>
+<p>The web app loads from GitHub Pages. GitHub may record technical details such as your IP address when the page loads or checks for updates. Once the browser has cached the app, you can study offline.</p>
 
 <h2>Android permissions</h2>
 <ul>
-  <li><strong>Internet:</strong> for sync and opening links.</li>
-  <li><strong>Notifications:</strong> for the daily reminder, which stays off until you turn it on.</li>
-  <li><strong>Run at startup:</strong> to set the reminder again after your phone restarts.</li>
+  <li><strong>Internet</strong> supports optional sync and opening links.</li>
+  <li><strong>Notifications</strong> allow daily reminders, which stay off until you turn them on.</li>
+  <li><strong>Run at startup</strong> lets Kakitori reschedule the reminder when your phone restarts.</li>
 </ul>
 
 <h2>Children</h2>
