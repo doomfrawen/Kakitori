@@ -88,10 +88,13 @@ button.map-pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
 .question-card h2{font-weight:800;font-size:23px;text-wrap:balance}
 .question-card p,.word-model p,.jfeedback p,.lesson-summary p{color:var(--ink-2);margin:0;text-wrap:pretty}
 .question-card .choices,.question-card .type-row{width:100%;margin:0}
+.question-card .three-choices{grid-template-columns:1fr}
+.question-card .three-choices .choice{min-height:56px}
 .question-card .choice{min-height:80px}
 .question-card .choice span{font-size:32px}
 .question-card .text-choices .choice,.question-card .text-choices .choice span{font-size:17px;line-height:1.35}
 .jp-text,.jp-text [lang=ja]{font-size:30px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.speech-part{display:inline-block;max-width:100%;margin-inline:.13em}
 .jp-text mark{background:var(--ai-soft);border-radius:10px;color:var(--ai);border-bottom:2px solid var(--ai)}
 .jglyph{font-size:clamp(84px,15vh,150px);font-weight:600;line-height:1.2}
 .discovery,.word-model,.jfeedback{display:flex;flex-direction:column;align-items:center;gap:14px}

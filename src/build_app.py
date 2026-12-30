@@ -99,10 +99,26 @@ def main():
             value = messages.get(key)
             if type(value) != type(source) or (isinstance(source, list) and len(source) != len(value)) or placeholders(str(source)) != placeholders(str(value)):
                 problems.append(f'{code}: check Journey message {key}')
-    with zipfile.ZipFile(ROOT / 'voices.zip') as archive:
-        clips = {n[:-4]: base64.b64encode(archive.read(n)).decode('ascii') for n in archive.namelist() if n.endswith('.mp3')}
+    def audio_library(filename):
+        with zipfile.ZipFile(ROOT / filename) as archive:
+            return {n[:-4]: base64.b64encode(archive.read(n)).decode('ascii')
+                    for n in archive.namelist() if n.endswith('.mp3')}
+
+    clips = audio_library('voices.zip')
+    learning = audio_library('learning.zip')
+    expected = {key for key in clips if len(key) > 1}
+    if set(learning) != expected:
+        raise ValueError(f'Check teaching-speed clips for {sorted(set(learning) ^ expected)}')
     tpl = tpl.replace('/*JOURNEY_TEXT*/null', json.dumps(travel, ensure_ascii=False))
     tpl = tpl.replace('/*JOURNEY_VOICE*/null', json.dumps(clips, ensure_ascii=False))
+    tpl = tpl.replace('/*LEARNING_VOICE*/null', json.dumps(learning, ensure_ascii=False))
+    phrases = {}
+    for shown, spoken in json.loads((ROOT / 'phrasing.json').read_text(encoding='utf-8')).items():
+        key = shown.replace(' ', '')
+        if key not in learning or shown.count(' ') != spoken.count('、'):
+            raise ValueError(f'Check sentence pauses for {shown}')
+        phrases[key] = {'parts': shown.split(), 'spoken': spoken}
+    tpl = tpl.replace('/*PHRASING*/null', json.dumps(phrases, ensure_ascii=False))
     blob = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     assert tpl.count('/*I18N*/null') == 1
     html = tpl.replace('/*I18N*/null', blob)

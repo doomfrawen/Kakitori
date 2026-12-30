@@ -4,9 +4,10 @@ Learn Japanese through reading, listening and handwriting practice on your phone
 
 ## Start a Journey
 
-Kakitori 2.0.3 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
+Kakitori 2.0.4 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
 
 - Hear a character, type its reading, write it and find it in a word. The course includes 372 words, phrases and sentences with synthesized Japanese audio. Use **Slow** to replay a difficult phrase. For a single kana, **Slow ×2** plays the sound twice with a pause.
+- The first lesson ends with a listening question about a word you just practiced, such as いえ (house). Hiragana and katakana lessons keep automatic reviews within the current script. **Due reviews** still offers everything you have studied. A paused kana lesson from a previous version keeps your completed work and skips the old bonus sentence.
 - Pause a lesson with **×** and resume it on the same device. At the end, retry missed questions or take a **Boss battle**. Answer at least 80% correctly without hints to earn a passport stamp.
 - Choose **Endless practice** for a continuous session. It brings back misses and mixes in due reviews. **Tricky pairs** lets you work on specific kana you confuse.
 - Pick a personal goal under **My goal**. You can track 30 words, 20 sentences or 10 conversations. The weekly mission counts days you studied.
@@ -39,9 +40,11 @@ On Android, if music is playing when you open Kakitori or start practice, a brie
 
 ## Japanese voice
 
-Under **Settings → Japanese voice**, compare **Built-in audio** with **Device voice** using the samples for か (ka) and おはようございます。 (Good morning).
+Under **Settings → Japanese voice → Speech pace**, choose **Learning pace** (default), **Extra slow** or **Original speed**. You can hear a sample at each pace, from か (ka) to だれのさいふですか。 (Whose wallet is it?). **Slow** replays the current prompt more slowly without changing your preference.
 
-The default is 441 offline MP3 clips synthesized with the Mei voice in pyopenjtalk-plus. Device voice reads each prompt aloud using an installed offline Japanese text-to-speech voice. Sound quality and pronunciation depend on your speech engine. On Android, tap **Voice settings** to look for Japanese voice data. Kakitori falls back to built-in audio if the device voice is missing or fails.
+**Built-in audio** uses the Mei voice in pyopenjtalk-plus. Kakitori includes 71 individual kana clips and two recordings for each of 370 distinct words and phrases. The slower readings were synthesized separately. In **Build sentences**, the written phrases are spaced to match the pauses in the teaching audio.
+
+**Device voice** uses an installed offline Japanese text-to-speech voice. Sound quality, speed and pronunciation depend on your speech engine. On Android, tap **Voice settings** to look for Japanese voice data. Kakitori falls back to built-in audio if the device voice is missing or fails.
 
 ## Practice tips
 
@@ -75,7 +78,8 @@ Update all devices to 2.0 before syncing. Older versions can overwrite the stamp
 | `src/ink.js`, `src/ink.css`, `src/handwriting.js` | Writing pad, stroke feedback and scoring |
 | `src/scheduler.js`, `src/vendor/ts-fsrs.min.js` | Review scheduling and the bundled FSRS-7 implementation |
 | `src/speech.js` | Voice selection, playback, slow repeats and offline fallback |
-| `src/voices.zip`, `tools/build_voices.py` | Offline MP3 clips and their generator |
+| `src/voices.zip`, `src/learning.zip`, `tools/build_voices.py` | Original and slower offline MP3 clips and their generator |
+| `src/phrasing.json` | Spaces for reading and corresponding spoken pauses in the sentence unit |
 | `src/practice.js`, `src/practice.css`, `src/art.svg` | Practice controls, layout and original illustrations embedded by the build |
 | `src/fonts/` | The Nunito Latin variable font for offline use |
 | `src/i18n/` | Language catalogs for interface text, kana memory hints and verb meanings |

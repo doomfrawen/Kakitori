@@ -20,7 +20,10 @@ function initJourney(){
   try{
     const run=JSON.parse(localStorage.getItem(TRIP_KEY));
     if(run && UNITS[run.region]?.[run.unit] && Number.isInteger(run.i) && run.i>=0 &&
-        run.i<run.queue.length && run.queue.every(q=>TYPES.includes(q.kind) && (KBY[q.id]||WORDS.has(q.id)))) Trip.run=run;
+        run.i<run.queue.length && run.queue.every(q=>TYPES.includes(q.kind) && (KBY[q.id]||WORDS.has(q.id)))){
+      updateKanaLesson(run);
+      Trip.run=run;
+    }
   }catch(_){}
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) stopJourneyAudio();
@@ -220,8 +223,9 @@ function journeyOverview(v){
   const due=dueKeys().length, mix=pairs();
   const steps=paused?paused.queue.length-paused.i:mode==='endless'?0:lessonPlan(r,u,mode).length;
   const newCount=group.filter(id=>!S.srs[KBY[id]?'kr:'+id:id]).length;
+  const reviews=due && !header ? lessonReviews(r,u).length : 0;
   const stats=mode==='endless'?jt('endlessNote'):paused?jt('left',{n:steps}):boss?jt('bossRule'):
-    [newCount&&newCount+' '+jt(r<2?'newKana':'fresh').toLowerCase(),due&&jt('due',{n:Math.min(5,due)}),jt('minutes',{n:Math.max(2,Math.round(steps*.21))})].filter(Boolean).join(' · ');
+    [newCount&&newCount+' '+jt(r<2?'newKana':'fresh').toLowerCase(),reviews&&jt('due',{n:reviews}),jt('minutes',{n:Math.max(2,Math.round(steps*.21))})].filter(Boolean).join(' · ');
   const shortcut=(action,ic,title,n)=>jbutton(action,icon(ic)+`<span>${jt(title)}</span>${n?`<b>${n}</b>`:''}`,'shortcut');
   v.innerHTML=`<div class="view-title"><h1>${jt('mission')}</h1>${jbutton('map',icon('journey')+jt('route'),'edit')}</div>
     <section class="scene">

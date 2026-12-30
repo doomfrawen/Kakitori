@@ -397,6 +397,8 @@ const STROKES = {"あ":{"p":["M31.0,33c0.8,0.8,2.7,1.8,5.2,1.7c8.6-0.2,20-2.1,29
 const I18N = /*I18N*/null;
 const TRAVEL = /*JOURNEY_TEXT*/null;
 const CLIPS = /*JOURNEY_VOICE*/null;
+const LEARNING_CLIPS = /*LEARNING_VOICE*/null;
+const PHRASING = /*PHRASING*/null;
 /*TS_FSRS*/
 /*SCHEDULER*/
 /*COURSE*/
@@ -680,7 +682,7 @@ const LS='renshu-v1';
 const GOALS=[5,10,15,20,30,50,100];
 function freshState(){
   return {v:1, t:0, srs:{}, route:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
-    set:{goal:20, region:0, target:0, tab:'journey', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, strictness:'gentle', voice:'clips', pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
+    set:{goal:20, region:0, target:0, tab:'journey', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, strictness:'gentle', voice:'clips', pace:'learning', pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
       readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3', corder:'shuffle'}};
 }
 function migrate(o){
@@ -695,6 +697,7 @@ function migrate(o){
   if(![0,1,2].includes(s.set.target)) s.set.target=0;
   if(!['gentle','standard','strict'].includes(s.set.strictness)) s.set.strictness='gentle';
   if(s.set.voice!=='device') s.set.voice='clips';
+  if(!['extra','learning','original'].includes(s.set.pace)) s.set.pace='learning';
   s.chart=(o.chart && typeof o.chart==='object')?o.chart:{};
   return s;
 }
@@ -1944,7 +1947,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='2.0.3';
+  const ver='2.0.4';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
@@ -2435,6 +2438,11 @@ const CHG={
     stopJourneyAudio();
     S.set.voice=el.value;
     writeLocal(); refreshVoice();
+  },
+  pace(el){
+    stopJourneyAudio();
+    S.set.pace=el.value;
+    writeLocal();
   },
   strictness(el){
     S.set.strictness=el.value;

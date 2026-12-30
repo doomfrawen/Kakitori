@@ -26,8 +26,14 @@ function voiceSection(){
       </select>
     </div>
     <p id="voice-note" class="note" aria-live="polite">${esc(voiceNote())}</p>
+    <div class="set-row">
+      <label for="set-pace">${esc(t('voice.pace'))}</label>
+      <select id="set-pace" class="sel" data-chg="pace">
+        ${['extra','learning','original'].map(k=>`<option value="${k}" ${S.set.pace===k?'selected':''}>${esc(t('voice.'+k))}</option>`).join('')}
+      </select>
+    </div>
     <div class="voice-samples">
-      ${['か','おはようございます。'].map((text,i)=>
+      ${['か','いえ','おはようございます。','だれのさいふですか。'].map((text,i)=>
       `<button class="btn voice-sample" data-act="voicepreview" data-text="${text}" aria-label="${esc(t('voice.test'))} ${text}">
          ${icon('audio')}${ja(text)}${i===0?' ka':''}
        </button>`).join('')}
@@ -56,13 +62,31 @@ function stopJourneyAudio(){
   if(old.native) NATIVE.stopJapanese();
   if(old.web) window.speechSynthesis.cancel();
 }
+// The teaching clips are synthesized at their own pace. Use pitch-preserving
+// playback only for the extra slowdown. A single kana has a dedicated clip.
+const SPEECH_RATES={
+  // Each pair is [play, slow]. Original's Slow switches to the teaching clip.
+  extra:    {kana:[0.87,0.72], phrase:[0.8,0.65], device:[0.50,0.40]},
+  learning: {kana:[1,0.82],    phrase:[1,0.75],   device:[0.62,0.46]},
+  original: {kana:[1,0.82],    phrase:[1,1],      device:[0.85,0.60]}
+};
+function speechPlan(single,slow){
+  const rates=SPEECH_RATES[S.set.pace], i=slow?1:0;
+  return {
+    teaching:!single && (S.set.pace!=='original' || slow),
+    rate:(single?rates.kana:rates.phrase)[i],
+    device:rates.device[i]
+  };
+}
 function playJourney(text,slow=false){
   stopJourneyAudio();
   const request=playback={id:String(++speechSerial)};
   const single=!!KBY[text], repeat=slow && single;
+  const plan=speechPlan(single,slow);
   // Katakana prevents isolated は and へ being spoken as the particles wa and e.
-  const spoken=KBY[text]?.s==='h'?KBY[text].other:text;
-  const clip=CLIPS[single?kataToHira(text):text];
+  const spoken=KBY[text]?.s==='h'?KBY[text].other:(plan.teaching && PHRASING[text]?.spoken)||text;
+  const key=single?kataToHira(text):text;
+  const clip=(plan.teaching && LEARNING_CLIPS[key]) || CLIPS[key];
   const current=()=>playback===request;
   function replay(callback){
     if(current()) request.timer=setTimeout(()=>{ if(current()) callback(); },180);
@@ -77,7 +101,7 @@ function playJourney(text,slow=false){
     const a=request.audio=new Audio('data:audio/mpeg;base64,'+clip);
     a.addEventListener('ended',()=>{ audioUntil=performance.now()+500; });
     a.preservesPitch=true;
-    a.playbackRate=slow ? (repeat ? 0.82 : 0.72) : 1;
+    a.playbackRate=plan.rate;
     function play(){
       a.play().catch(()=>{
         if(!current()) return;
@@ -98,8 +122,9 @@ function playJourney(text,slow=false){
     };
     try{
       if(NATIVE?.hasJapaneseVoice?.()){
-        const started=NATIVE.playJapanese ?
-          NATIVE.playJapanese(spoken,slow,repeat,request.id) : NATIVE.speakJapanese(spoken);
+        const started=NATIVE.playJapaneseAtRate ?
+          NATIVE.playJapaneseAtRate(spoken,plan.device,repeat,request.id) :
+          NATIVE.playJapanese ? NATIVE.playJapanese(spoken,slow,repeat,request.id) : NATIVE.speakJapanese(spoken);
         if(started){ request.native=true; return; }
       }
       const voice=japaneseVoice();
@@ -107,7 +132,7 @@ function playJourney(text,slow=false){
       request.web=true;
       function speak(again){
         const u=new SpeechSynthesisUtterance(spoken);
-        u.lang='ja-JP'; u.voice=voice; u.rate=slow ? 0.6 : 0.9;
+        u.lang='ja-JP'; u.voice=voice; u.rate=plan.device;
         u.onerror=()=>request.voiceFailed?.();
         if(again) u.onend=()=>replay(()=>speak(false));
         window.speechSynthesis.speak(u);

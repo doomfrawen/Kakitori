@@ -14,6 +14,38 @@ function taskForReview(key){
   const kind={kw:'write',ka:'apply',kl:'listen',kr:'recall'}[key.slice(0,2)];
   return makeTask(kind,id);
 }
+// Keep automatic reviews inside the script being taught. The dedicated
+// review button still offers every due item, regardless of region.
+function fitsRegion(r,id){
+  return r>=2 || (KBY[id] ? KBY[id].s===(r===0?'h':'k') : WORDS.get(id)?.r===r);
+}
+function lessonReviews(r,u){
+  const group=UNITS[r][u];
+  return dueKeys().map(taskForReview).filter(q=>fitsRegion(r,q.id) && !group.includes(q.id)).slice(0,5);
+}
+function finalListening(words,r,u){
+  const word=words.find(id=>!S.srs[id]?.heard)||words[0];
+  return word?makeTask('listenText',word):makeTask('listen',UNITS[r][u][0]);
+}
+// Older kana lessons ended with an out-of-level sentence or conversation.
+// Keep completed answers and any current in-level work, including saved ink.
+function updateKanaLesson(run){
+  if(run.mode!=='lesson' || run.region>=2) return;
+  const current=run.queue[run.i], fits=q=>fitsRegion(run.region,q.id);
+  const tail=run.queue.slice(run.i);
+  if(tail.every(fits)) return;
+  const needsEnding=!fits(tail[tail.length-1]);
+  run.queue=run.queue.slice(0,run.i).concat(tail.filter(fits));
+  if(needsEnding){
+    const words=run.queue.filter(q=>q.kind==='study' && fits(q)).map(q=>q.id);
+    run.queue.push(finalListening(words,run.region,run.unit));
+  }
+  if(!fits(current)){
+    // Initialize the replacement like a new prompt when Resume is tapped.
+    run.freshPrompt=true;
+    run.result=null;
+  }
+}
 function contrastTasks(pair){
   const {a,b}=pairs()[0]||{a:'さ',b:'ち'};
   const [x,y]=pair?[...pair]:[a,b];
@@ -40,8 +72,8 @@ function bossPlan(r,u){
 function lessonPlan(r,u,mode){
   if(mode==='boss') return bossPlan(r,u);
   const group=UNITS[r][u], words=lessonWords(r,u);
-  const q=dueKeys().filter(key=>!group.includes(key.slice(3)) && !group.includes(key)).slice(0,5).map(taskForReview);
-  const mix=pairs()[0];
+  const q=lessonReviews(r,u);
+  const mix=pairs().find(p=>fitsRegion(r,p.a));
   if(mix) q.push(makeTask('recognize',mix.a,{vs:mix.b}));
   if(r<2){
     for(const [i,id] of group.entries()){
@@ -58,15 +90,7 @@ function lessonPlan(r,u,mode){
       q.push(makeTask('write',id));
     }
     for(const id of words) q.push(makeTask('meaning',id));
-    // Finish with something usable. Prioritize unfamiliar material for
-    // the learner's goal and test the skill that contributes to that goal.
-    const conversation=S.set.target===2, target=conversation?6:3;
-    const first=r===0 && u===0 && S.set.target===0?9:u;
-    const ids=COURSE[target].map((_,i)=>'jp:'+target+'-'+((first+i)%COURSE[target].length));
-    const bonus=ids.find(id=>!S.srs[id]?.[conversation?'heard':'read'])||ids[0];
-    q.push(makeTask('study',bonus));
-    if(conversation) q.push(makeTask('choose',bonus));
-    q.push(makeTask(S.set.target===1?'meaning':'listenText',bonus));
+    if(words.length) q.push(finalListening(words,r,u));
   } else {
     for(const id of group){
       q.push(makeTask('study',id));
@@ -81,11 +105,11 @@ function lessonPlan(r,u,mode){
   return q;
 }
 function extraTask(run){
-  const last=run.queue[run.queue.length-1], mix=pairs().find(p=>p.a!==last?.id);
+  const last=run.queue[run.queue.length-1], mix=pairs().find(p=>p.a!==last?.id && fitsRegion(run.region,p.a));
   if(run.retries?.length && run.retries[0].at<=run.steps) return run.retries.shift().q;
   const waiting=id=>run.retries?.some(retry=>retry.q.id===id);
-  const due=dueKeys().find(k=>taskForReview(k).id!==last?.id && !waiting(taskForReview(k).id));
-  if(due) return taskForReview(due);
+  const due=dueKeys().map(taskForReview).find(q=>fitsRegion(run.region,q.id) && q.id!==last?.id && !waiting(q.id));
+  if(due) return due;
   if(mix && !waiting(mix.a) && run.steps%5===2) return makeTask('recognize',mix.a,{vs:mix.b});
   const r=run.region;
   // Unlock new material for this session only. Stamps still require a boss.
@@ -133,13 +157,20 @@ function requestRun(mode,region=S.set.region,unit=nextUnit(region),pair=null,que
 function questionChoices(q,run){
   const {id,kind}=q, it=KBY[id], word=WORDS.get(id);
   if(word){
+    if(run.mode==='lesson' && run.region<2 && word.r===run.region){
+      // A familiar correct answer should not stand out among unseen options.
+      const taught=run.queue.slice(0,run.i).filter(t=>t.kind==='study' && WORDS.get(t.id)?.r===run.region);
+      const choices=[...new Set(taught.map(t=>t.id))];
+      if(choices.includes(id) && choices.length>1) return shuffle(choices);
+    }
     const list=COURSE[word.r].map((_,i)=>'jp:'+word.r+'-'+i).filter(w=>w!==id);
     return shuffle([id,...shuffle(list).slice(0,3)]);
   }
   const same=it.s==='h'?0:1;
   const near=UNITS[same][run.unit]||ALPHABETS[same];
   const confused=Object.keys(S.srs['kr:'+id]?.mix||{}).filter(ch=>KBY[ch]);
-  const candidates=[q.vs,...confused,...shuffle([...(CONF[id]||'')]),...shuffle(near),...shuffle(ALPHABETS[same])];
+  const firstLesson=run.mode==='lesson' && run.region===same && run.unit===0 && near.includes(id);
+  const candidates=[q.vs,...(firstLesson?shuffle(near):[]),...confused,...shuffle([...(CONF[id]||'')]),...shuffle(near),...shuffle(ALPHABETS[same])];
   const choices=[id];
   for(const ch of candidates){
     if(ch && KBY[ch]?.s===it.s && !choices.some(x=>soundOf(KBY[x])===soundOf(KBY[ch]))) choices.push(ch);
@@ -158,7 +189,8 @@ function enterTask(resume=false){
   if(!q) return completeRun();
   if(resume || r.i===0) checkStudyAudio();
   Trip.writeTask=null;
-  if(!resume){
+  if(!resume || r.freshPrompt){
+    delete r.freshPrompt;
     delete r.ink;
     r.help=false; r.result=null; r.reveal=false; r.input=''; r.picked=[]; r.choices=[];
     if(q.kind==='build') r.choices=pieces(WORDS.get(q.id).jp);
@@ -263,7 +295,12 @@ function audioControl(big=false){
 }
 function modelAnswer(q){
   const w=WORDS.get(q.id);
-  if(w) return `<span class="jp-text">${ja(w.jp)}</span>${w.jp!==w.kana?ja(w.kana,'subkana'):''}<strong lang="en">${esc(w.en)}</strong>${w.tip?`<p lang="en">${esc(w.tip)}</p>`:''}`;
+  if(w){
+    const parts=S.set.pace!=='original' && PHRASING[w.jp]?.parts;
+    const prompt=parts?parts.map(part=>ja(part,'speech-part')).join(''):ja(w.jp);
+    const reading=w.jp.replace(/[、。！？]/g,'')===w.kana?'':ja(w.kana,'subkana');
+    return `<span class="jp-text">${prompt}</span>${reading}<strong lang="en">${esc(w.en)}</strong>${w.tip?`<p lang="en">${esc(w.tip)}</p>`:''}`;
+  }
   const it=KBY[q.id];
   return `<b>${ja(q.id)} · ${esc(it.r)}</b><p>${esc(mnemonic(it))}</p>`;
 }
@@ -296,7 +333,7 @@ function questionBody(q,r){
     const state=!r.result?'':id===q.id?' right':id===r.result.wrong?' wrong':'';
     return jbutton('pick',label,'choice'+state,`data-i="${i}" ${r.result?'disabled':''}`);
   });
-  return prompt+`<div class="choices ${word?'text-choices':''}">${options.join('')}</div>`;
+  return prompt+`<div class="choices ${word?'text-choices':''}${options.length===3?' three-choices':''}">${options.join('')}</div>`;
 }
 function lessonSummary(v,r){
   const boss=r.mode==='boss', failed=boss&&!r.won;

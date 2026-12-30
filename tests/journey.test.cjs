@@ -145,6 +145,17 @@ async function hasInk(){
     canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(value=>value!==0));
 }
 
+function checkKanaWords(queue,script){
+  const words=queue.filter(q=>q.id.startsWith('jp:'));
+  const studied=words.filter(q=>q.kind==='study').map(q=>q.id);
+  assert.ok(studied.includes('jp:'+script+'-0'));
+  if(script===0) assert.ok(studied.includes('jp:0-1'));
+  for(const q of words) assert.ok(q.id.startsWith('jp:'+script+'-'),JSON.stringify(q));
+  const last=queue.at(-1);
+  assert.equal(last.kind,'listenText');
+  assert.ok(studied.includes(last.id),'The final clip must be a word taught in this lesson');
+}
+
 test('first mobile lesson introduces real words, listening, recall and handwriting before the boss',async()=>{
   await open(null,{viewport:{width:390,height:844},hasTouch:true});
   assert.equal(await count('[data-tab=journey][aria-current=page]'),1);
@@ -156,8 +167,9 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
   assert.equal((await state()).day.count,0);
   const readings={い:'i',え:'e',き:'ki',あ:'a',か:'ka'};
   const {queue}=await run();
+  checkKanaWords(queue,0);
   const encountered=new Set();
-  let graded=0;
+  let graded=0,correct=0;
   for(const q of queue){
     encountered.add(q.kind);
     switch(q.kind){
@@ -185,6 +197,7 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
     if(!['discover','study'].includes(q.kind)){
       graded++;
       const assisted=q.kind==='write' && q.id!=='い';
+      if(!assisted) correct++;
       assert.equal(await count(assisted?'.jfeedback.no':'.jfeedback.yes'),1,JSON.stringify(q));
     }
     await action('next');
@@ -193,13 +206,71 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
     assert.ok(encountered.has(kind),kind);
   assert.match(await text('.lesson-summary .words'),/いえ/);
   assert.match(await text('.lesson-summary .words'),/えき/);
+  assert.equal(await page.locator('.results b').first().innerText(),correct+' / '+graded);
   assert.equal(await run(),null);
   const saved=await state();
   assert.equal(saved.day.count,graded);
+  assert.equal(saved.srs[queue.at(-1).id].heard,true);
+  assert.equal(saved.srs['jp:3-9'],undefined);
   assert.equal(saved.srs['kr:い'].mix,undefined);
   assert.equal(saved.srs['kw:い'].solo,true);
   assert.equal(saved.srs['kw:え'].hints,1);
   assert.equal(saved.route['0-0'],1);
+  await action('test');
+  assert.equal((await run()).mode,'boss');
+});
+
+test('all personal goals keep both kana lessons free of later course items, even when due',async()=>{
+  await open();
+  const due={n:1,c:0,b:0,d:1};
+  const srs=Object.fromEntries(['jp:2-0','jp:3-9','jp:3-0','jp:6-0','jp:7-3'].map(id=>[id,due]));
+  for(const script of [0,1]) for(const target of [0,1,2]){
+    await page.evaluate(save=>{
+      localStorage.removeItem('kakitori.lesson.v2');
+      localStorage.setItem('renshu-v1',JSON.stringify(save));
+    },{set:{region:script,target},srs});
+    await page.reload();
+    await action('begin');
+    const lesson=await run();
+    assert.equal(lesson.region,script);
+    assert.equal((await state()).set.target,target);
+    checkKanaWords(lesson.queue,script);
+    assert.deepEqual((await state()).srs,srs,'Deferred reviews should remain intact');
+  }
+});
+
+test('upgrading a paused 2.0.3 lesson at step 37 replaces the wallet sentence with a familiar word',async()=>{
+  await open();
+  await action('begin');
+  // 2.0.3 shared the first 36 steps, then inserted two sentence exercises.
+  const completed=(await run()).queue.slice(0,36);
+  const queue=[...completed,{kind:'study',id:'jp:3-9'},{kind:'listenText',id:'jp:3-9'}];
+  assert.equal(queue.length,38);
+  const attempts=completed.filter(q=>!['study','discover'].includes(q.kind)).length;
+  const read=Object.fromEntries(completed.filter(q=>q.kind==='meaning').map(q=>[q.id,true]));
+  const legacy={mode:'lesson',region:0,unit:0,queue,i:36,score:attempts,attempts,best:attempts,
+    combo:attempts,read,missed:[],seen:{},result:null,choices:[],help:false,picked:[],input:'',reveal:false};
+  await page.evaluate(saved=>localStorage.setItem('kakitori.lesson.v2',JSON.stringify(saved)),legacy);
+  await page.reload();
+  await action('resume');
+  const resumed=await run();
+  assert.equal(resumed.i,36);
+  checkKanaWords(resumed.queue,0);
+  assert.equal(resumed.queue[resumed.i].kind,'listenText');
+  assert.deepEqual(new Set(resumed.choices),new Set(Object.keys(read)));
+  assert.equal(resumed.attempts,attempts);
+  assert.doesNotMatch(await text('.question-card'),/Whose wallet|だれのさいふ/);
+  const id=resumed.queue[resumed.i].id;
+  assert.ok(read[id]);
+  await click('[data-j=pick][data-i="'+resumed.choices.indexOf(id)+'"]');
+  assert.equal(await count('.jfeedback.yes'),1);
+  await action('next');
+  assert.equal(await run(),null);
+  assert.equal(await page.locator('.results b').first().innerText(),(attempts+1)+' / '+(attempts+1));
+  const saved=await state();
+  assert.equal(saved.route['0-0'],1);
+  assert.equal(saved.srs[id].heard,true);
+  assert.equal(saved.srs['jp:3-9'],undefined);
   await action('test');
   assert.equal((await run()).mode,'boss');
 });
@@ -383,8 +454,13 @@ test('consecutive misses each return after two other cards and copying a kana ea
 
 test('a conversation goal requires listening, while reading a short sign is not a sentence',async()=>{
   const entry={n:1,c:1,b:1,d:1};
-  await open({set:{target:2,region:6},srs:{'jp:7-3':{...entry,read:true,solo:true,d:Date.now()+600000}}});
+  await open({srs:{'jp:7-3':{...entry,read:true,solo:true,d:Date.now()+600000}}});
+  await action('target');
+  await click('[data-j=setTarget][data-target="2"]');
+  assert.equal((await state()).set.region,0);
+  await region(6);
   await action('begin');
+  assert.equal((await run()).region,6);
   await action('next');
   await pick('おはようございます。');
   await action('pause');
@@ -656,4 +732,70 @@ test('Japanese voice previews, fallback and slow repeats respect the latest requ
   assert.equal(await page.evaluate(()=>window.stops),2);
   await fail(slow[3]);
   assert.equal(await page.evaluate(()=>window.playedClips.length),0);
+});
+
+test('built-in sentence playback defaults to a slower recording and keeps an extra-slow choice',async()=>{
+  await open({srs:{'jp:3-9':{b:1,d:1,n:1,c:1}}},{viewport:{width:360,height:740}});
+  await page.addInitScript(()=>{
+    const Player=window.Audio;
+    window.samples=[];
+    window.Audio=function(src){
+      const a=new Player(src);
+      a.addEventListener('playing',()=>window.samples.push([a.duration,a.playbackRate]));
+      return a;
+    };
+  });
+  await page.reload();
+  await click('#gear');
+  const menu=page.locator('#set-pace');
+  assert.equal(await menu.inputValue(),'learning');
+  const play=()=>click('[data-act=voicepreview][data-text="だれのさいふですか。"]');
+  await play();
+  await page.waitForFunction(()=>window.samples.length===1);
+  await menu.selectOption('original');
+  await play();
+  await page.waitForFunction(()=>window.samples.length===2);
+  await menu.selectOption('extra');
+  await play();
+  await page.waitForFunction(()=>window.samples.length===3);
+  const [teaching,original,extra]=await page.evaluate(()=>window.samples);
+  assert.ok(teaching[0]>2.4 && teaching[0]>1.7*original[0]);
+  assert.deepEqual([teaching[1],original[1],extra[1]],[1,1,.8]);
+  assert.equal(extra[0],teaching[0]);
+  await click('[data-act=settingsclose]');
+  await page.reload();
+  assert.equal((await state()).set.pace,'extra');
+  await action('review');
+  await action('reveal');
+  assert.deepEqual(await page.locator('.speech-part').allTextContents(),['だれの','さいふ','ですか。']);
+  assert.equal(await count('.subkana'),0);
+  await action('knew');
+  await action('slow');
+  await page.waitForFunction(()=>window.samples.length===1);
+  assert.deepEqual(await page.evaluate(()=>window.samples[0]),[teaching[0],.65]);
+});
+
+test('Android receives the selected pace with phrase pauses, including on slow replay',async()=>{
+  await open({set:{voice:'device'},srs:{'jp:3-9':{b:1,d:1,n:1,c:1}}});
+  await page.addInitScript(()=>{
+    window.calls=[];
+    window.KakitoriNative={
+      hasJapaneseVoice:()=>true,
+      playJapaneseAtRate:(text,rate,repeat,id)=>{window.calls.push([text,rate,repeat]);return true;},
+      stopJapanese:()=>{}
+    };
+  });
+  await page.reload();
+  await action('review');
+  await action('reveal');
+  await action('knew');
+  await action('play');
+  await action('slow');
+  const text='だれの、財布、ですか。';
+  assert.deepEqual(await page.evaluate(()=>window.calls),[[text,.62,false],[text,.46,false]]);
+  await action('pause');
+  await click('#gear');
+  await page.selectOption('#set-pace','original');
+  await click('[data-act=voicepreview][data-text="だれのさいふですか。"]');
+  assert.deepEqual(await page.evaluate(()=>window.calls.at(-1)),['だれのさいふですか。',.85,false]);
 });

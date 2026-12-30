@@ -51,6 +51,11 @@ SPOKEN = {
     '電車が十分ほど遅れています。': '電車が１０分ほど遅れています。',
 }
 
+# Give a learner time to hear phrase boundaries in the first sentence unit.
+# Use the same prompt keys and verify every reading against the course below.
+LEARNING = {jp.replace(' ', ''): voice for jp, voice in
+            json.loads((SRC / 'phrasing.json').read_text(encoding='utf-8')).items()}
+
 
 def data_declaration(name, filename):
     source = (SRC / filename).read_text(encoding='utf-8')
@@ -80,7 +85,7 @@ def kana_labels(kana):
     return labels
 
 
-def prompts():
+def prompts(learning=False):
     js = '\n'.join([data_declaration('ROWS', 'app.template.html'),
                     data_declaration('COURSE', 'curriculum.js'),
                     'process.stdout.write(JSON.stringify([ROWS, COURSE]))'])
@@ -99,11 +104,14 @@ def prompts():
     if len(sounds) != 71 or len(stages) != 8 or not all(stages):
         raise ValueError('Expected all 71 kana and eight nonempty course stages')
 
+    if learning and set(LEARNING) != {record['jp'] for record in stages[3]}:
+        raise ValueError('Update phrasing.json for the sentence unit')
     errors = []
     for stage in stages:
         for record in stage:
             key = record['jp']
-            text = sounds.setdefault(key, SPOKEN.get(key, key))
+            spoken = SPOKEN.get(key, key)
+            text = sounds.setdefault(key, LEARNING.get(key, spoken) if learning else spoken)
             # Keep the spelling of long vowels and ぢ/づ when checking the
             # reading. Particles は/へ can be pronounced わ/え in context.
             actual = normalized(jtalk.g2p(text, kana=True, revert_long_vowels=True,
@@ -117,14 +125,15 @@ def prompts():
     return sounds
 
 
-def synthesize(text, single, kana_lead_ms):
+def synthesize(text, single, kana_lead_ms, learning=False):
     if single:
         # Control duration in the speech model, without stretching the
         # consonant burst or shifting pitch in post-processing.
         speed = 0.28 if text in 'アイウエオヲ' else 0.45
         audio, rate = jtalk.synthesize(kana_labels(text), speed=speed)
     else:
-        audio, rate = jtalk.tts(text, speed=0.9, predict_nani=False)
+        speed = (0.38 if len(text) <= 2 else 0.46) if learning else 0.9
+        audio, rate = jtalk.tts(text, speed=speed, predict_nani=False)
     size = rate // (200 if single else 100)
     frames = audio[:len(audio)//size*size].reshape(-1, size)
     rms = np.sqrt(np.mean(frames**2, axis=1))
@@ -158,13 +167,21 @@ def synthesize(text, single, kana_lead_ms):
     else:
         if end-start < 10:
             raise ValueError(f'Short clip for {text}')
-        clip = audio[max(0, start-6)*size:(end+9)*size] * gain
+        # At teaching speed the model sometimes adds seconds of silence at
+        # commas. Keep 350 ms of quiet with both speech edges untouched.
+        if learning:
+            for i in reversed(np.flatnonzero(np.diff(active) > 36)):
+                a, b = active[i]+18, active[i+1]-17
+                audio = np.concatenate((audio[:a*size], audio[b*size:]))
+                end -= b-a
+        lead = 10 if learning else 6
+        clip = audio[max(0, start-lead)*size:(end+9)*size] * gain
     return clip.astype('<f4'), rate
 
 
-def encode(item, kana_lead_ms):
+def encode(item, kana_lead_ms, learning=False):
     key, text = item
-    audio, rate = synthesize(text, len(key) == 1, kana_lead_ms)
+    audio, rate = synthesize(text, len(key) == 1, kana_lead_ms, learning)
     cmd = ['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-']
     cmd += ['-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', '-id3v2_version', '0', '-f', 'mp3', '-']
     data = subprocess.run(cmd, input=audio.tobytes(), check=True, stdout=subprocess.PIPE).stdout
@@ -176,18 +193,26 @@ def encode(item, kana_lead_ms):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Only check pronunciations')
+    parser.add_argument('--learning-only', action='store_true', help='Rebuild only the teaching-speed clips')
     parser.add_argument('--kana-lead-ms', type=int, default=100,
                         help='Quiet lead before each kana in milliseconds (default 100)')
     args = parser.parse_args()
     if not 40 <= args.kana_lead_ms <= 200:
         parser.error('--kana-lead-ms must be between 40 and 200')
-    sounds = prompts()
-    print(f'Checked {len(sounds)} distinct pronunciations', flush=True)
-    if args.check:
-        return
-    out = SRC / 'voices.zip'
+    for learning in ([True] if args.learning_only else [False, True]):
+        sounds = prompts(learning)
+        if learning:
+            # Single kana have their own slow synthesis above and are shared.
+            sounds = {k:v for k,v in sounds.items() if len(k) > 1}
+        out = SRC / ('learning.zip' if learning else 'voices.zip')
+        print(f'Checked {len(sounds)} pronunciations for {out.name}', flush=True)
+        if not args.check:
+            write_clips(out, sounds, args.kana_lead_ms, learning)
+
+
+def write_clips(out, sounds, kana_lead_ms, learning):
     with ThreadPoolExecutor(max_workers=3) as workers:
-        clips = list(workers.map(partial(encode, kana_lead_ms=args.kana_lead_ms), sounds.items()))
+        clips = list(workers.map(partial(encode, kana_lead_ms=kana_lead_ms, learning=learning), sounds.items()))
     with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_STORED) as archive:
         for name, data in clips:
             # Fixed timestamps keep rebuilds of unchanged clips identical.

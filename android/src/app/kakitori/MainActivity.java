@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.3");
+        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.4");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -241,21 +241,21 @@ public class MainActivity extends Activity {
 
         // Queue the pause and second reading together so stop() cancels both.
         // Internal IDs are unique even when the page reuses a request ID.
-        synchronized boolean play(String text, boolean slow, boolean repeat, String id) {
+        synchronized boolean play(String text, float rate, boolean repeat, String id) {
             if (speech != this || !resumed || !ready || text == null || text.trim().isEmpty()
                     || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
             active = "ja-" + (++serial) + "-";
             requestId = id;
             try {
-                if (queue(text, slow, repeat)) return true;
+                if (queue(text, rate, repeat)) return true;
             } catch (RuntimeException ignored) { }
             // The caller handles false immediately. Ignore callbacks for a partial queue.
             stop();
             return false;
         }
 
-        private boolean queue(String text, boolean slow, boolean repeat) {
-            if (engine.setSpeechRate(slow ? 0.60f : 0.85f) != TextToSpeech.SUCCESS) return false;
+        private boolean queue(String text, float rate, boolean repeat) {
+            if (engine.setSpeechRate(rate) != TextToSpeech.SUCCESS) return false;
             String first = active + (repeat ? "first" : "last");
             if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, first) != TextToSpeech.SUCCESS) return false;
             if (!repeat) return true;
@@ -337,8 +337,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean playJapanese(String text, boolean slow, boolean repeat, String requestId) {
+            return playJapaneseAtRate(text, slow ? 0.60 : 0.85, repeat, requestId);
+        }
+
+        @JavascriptInterface
+        public boolean playJapaneseAtRate(String text, double rate, boolean repeat, String requestId) {
+            if (!Double.isFinite(rate)) return false;
+            float speed = (float) Math.max(0.4, Math.min(1.0, rate));
             JapaneseSpeech current = speech;
-            return current != null && current.play(text, slow, repeat, requestId);
+            return current != null && current.play(text, speed, repeat, requestId);
         }
 
         @JavascriptInterface
