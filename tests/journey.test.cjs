@@ -92,6 +92,21 @@ test('unavailable Android audio service does not block practice or report a fals
   assert.equal(await text('.discovery .jglyph'),'い');
   assert.equal(await count('#toast.show'),0);
 });
+test('a device voice preview is not mistaken for background music',async()=>{
+  await open(null,{},false);
+  await page.evaluate(()=>{
+    Object.assign(window.KakitoriNative,{
+      hasJapaneseVoice:()=>true,playJapanese:()=>{window.playing=true;return true;},stopJapanese:()=>{}
+    });
+  });
+  await click('#gear');
+  await page.selectOption('#set-voice','device');
+  await click('[data-act=voicepreview][data-text="か"]');
+  assert.equal(await page.evaluate(()=>window.playing),true);
+  await click('[data-tab=kana]');
+  assert.equal(await page.evaluate(()=>window.checks),1);
+  assert.equal(await count('#toast.show'),0);
+});
 async function region(r){
   await click('.view-title [data-j=map]');
   assert.equal(await count('.stop-row'),8);
@@ -104,22 +119,30 @@ async function typeReading(value){
 async function pick(label){
   await page.locator('.choices').getByRole('button',{name:label,exact:true}).click();
 }
-// Draw い in two strokes using the same canvas and pointer events as the learner.
-async function writeI(){
+// Use the actual writing pad and pointer events, including partial attempts.
+const strokesI=[
+  [[21,30],[23,35],[23,48],[26,62],[31,71],[36,76],[39,76],[45,65]],
+  [[73,37],[79,42],[85,50],[88,58],[89,64]]
+];
+async function drawStrokes(strokes){
   const ink=page.locator('#ink');
   await ink.scrollIntoViewIfNeeded();
   const box=await ink.boundingBox();
   const move=(x,y)=>page.mouse.move(box.x+x*box.width/109,box.y+y*box.height/109);
-  for(const [start,...points] of [
-    [[21,30],[23,35],[23,48],[26,62],[31,71],[36,76],[39,76],[45,65]],
-    [[73,37],[79,42],[85,50],[88,58],[89,64]]
-  ]){
+  for(const [start,...points] of strokes){
     await move(...start);
     await page.mouse.down();
     for(const point of points) await move(...point);
     await page.mouse.up();
   }
-  await click('#j-write [data-act=check]');
+}
+async function writeI(strokes=strokesI){
+  await drawStrokes(strokes);
+  await click('[data-act=check]');
+}
+async function hasInk(){
+  return page.locator('#ink').evaluate(canvas=>
+    canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(value=>value!==0));
 }
 
 test('first mobile lesson introduces real words, listening, recall and handwriting before the boss',async()=>{
@@ -388,19 +411,11 @@ test('stroke feedback separates the model, marks mistakes and can isolate a reve
   await open({srs:{'kw:か':{b:1,d:1,n:1,c:1}}},{viewport:{width:390,height:844}});
   await action('review');
   assert.equal(await count('#guide path'),0);
-  const box=await page.locator('#ink').boundingBox();
-  const move=(x,y)=>page.mouse.move(box.x+x*box.width/109,box.y+y*box.height/109);
-  const strokes=[
+  await drawStrokes([
     [[25,38],[35,39],[48,36],[56,36],[62,44],[60,64],[54,82],[48,88],[41,84]],
     [[49,17],[48,28],[41,41],[35,55],[30,67],[21,84]],
     [[95,56],[90,41],[76,31]]
-  ];
-  for(const [start,...points] of strokes){
-    await move(...start);
-    await page.mouse.down();
-    for(const point of points) await move(...point);
-    await page.mouse.up();
-  }
+  ]);
   await click('[data-act=check]');
   assert.equal(await count('.ink-review figure'),2);
   assert.equal(await count('.stroke-tag.matched'),2);
@@ -448,6 +463,100 @@ test('trace is opt-in, follows the current exercise and cannot award independent
   assert.equal((await state()).set.trace,true);
 });
 
+test('a missed stroke can be traced, resumed and retried from memory without grading twice',async()=>{
+  const entry={b:1,d:1,n:1,c:1};
+  await open({srs:{'kw:い':entry,'kw:え':{...entry,d:2}}},{viewport:{width:390,height:844},hasTouch:true});
+  await action('review');
+  const wrong=[strokesI[0],strokesI[1].slice().reverse()];
+  await writeI(wrong);
+  assert.equal(await count('.stroke-tag.missed'),1);
+  const graded=await state();
+  assert.equal(graded.day.count,1);
+  assert.equal(graded.srs['kw:い'].n,2);
+  assert.equal(graded.srs['kw:い'].solo,false);
+  await click('[data-act=tryagain]');
+  assert.equal(await text('.prompt .sound'),'i');
+  assert.equal(await count('#guide path'),2);
+  assert.equal(await hasInk(),false);
+
+  await drawStrokes([strokesI[0]]);
+  await action('pause');
+  await page.reload();
+  await action('resume');
+  assert.equal(await count('#guide path'),2);
+  assert.equal(await hasInk(),true);
+  await writeI([strokesI[1]]);
+  assert.equal(await count('.stroke-tag.matched'),2);
+  await click('[data-act=trymemory]');
+  assert.equal(await count('#guide path'),0);
+  assert.equal(await hasInk(),false);
+
+  // Another miss starts the same loop. This time skip straight to memory.
+  await writeI(wrong);
+  await click('[data-act=tryagain]');
+  assert.equal(await count('#guide path'),2);
+  await click('[data-act=trymemory]');
+  assert.equal(await count('#guide path'),0);
+  await writeI();
+  assert.match(await text('body'),/You got it from memory!/);
+  assert.equal(await count('[data-act=tryagain]'),0);
+  const retry=await run();
+  assert.equal(retry.i,0);
+  assert.equal(retry.attempts,1);
+  assert.equal(retry.score,0);
+  assert.deepEqual((await state()).srs,graded.srs);
+  assert.equal((await state()).day.count,1);
+  await action('next');
+  assert.equal(await text('.prompt .sound'),'e');
+  assert.equal(await count('#guide path'),0);
+  assert.equal(await hasInk(),false);
+});
+
+test('revealing a guide during a memory retry requires a fresh unassisted attempt',async()=>{
+  await open({srs:{'kw:い':{b:1,d:1,n:1,c:1}}});
+  await action('review');
+  await click('[data-act=check]'); // Show me
+  await click('[data-act=tryagain]');
+  for(const help of ['trace','order']){
+    await click('[data-act=trymemory]');
+    await click('[data-act="'+help+'"]');
+    await writeI();
+    assert.doesNotMatch(await text('body'),/You got it from memory!/);
+    assert.equal(await count('.stroke-tag.matched'),2);
+  }
+  await click('[data-act=trymemory]');
+  await writeI();
+  assert.match(await text('body'),/You got it from memory!/);
+  assert.equal((await run()).attempts,1);
+  assert.equal((await run()).score,0);
+  assert.equal((await state()).srs['kw:い'].hints,1);
+  await action('next');
+  assert.equal(await run(),null);
+});
+
+test('free writing keeps the same kana through retries and waits for a single self-rating',async()=>{
+  await open({set:{script:'h',readFirst:false,kmode:'write',rows:['a'],trace:true},
+    srs:{'kw:い':{n:1,b:1,c:1,d:1}}});
+  await click('[data-tab=kana]');
+  assert.equal(await text('.prompt .sound'),'i');
+  await click('[data-act=check]'); // Show me
+  await click('[data-act=tryagain]');
+  assert.equal(await count('#guide path'),2);
+  await writeI();
+  await click('[data-act=trymemory]');
+  assert.equal(await count('#guide path'),0);
+  assert.equal(await hasInk(),false);
+  assert.equal(await text('.prompt .sound'),'i');
+  await writeI();
+  assert.match(await text('body'),/You got it from memory!/);
+  assert.equal((await state()).srs['kw:い'].n,1);
+  await click('[data-act=wgrade][data-g="0"]');
+  const saved=await state();
+  assert.equal(saved.srs['kw:い'].n,2);
+  assert.equal(saved.day.count,1);
+  assert.equal(saved.set.trace,true);
+});
+
 test('old saves start on Gentle and strictness persists across app restarts',async()=>{
   await open({v:1,set:{readFirst:false,goal:10}},{viewport:{width:320,height:568}});
   await click('#gear');
@@ -486,4 +595,65 @@ test('slow replay plays a short kana twice, and leaving cancels the repeat',asyn
   await action('pause');
   await page.waitForTimeout(1000);
   assert.equal(await page.evaluate(()=>window.times.length),4);
+});
+
+test('Japanese voice previews, fallback and slow repeats respect the latest request',async()=>{
+  await open({srs:{'kl:か':{b:1,d:1,n:1,c:1}}});
+  await page.addInitScript(()=>{
+    window.deviceReadyForTest=true;
+    window.speechLog=[];
+    window.playedClips=[];
+    window.stops=0;
+    window.KakitoriNative={
+      hasJapaneseVoice:()=>window.deviceReadyForTest,
+      playJapanese:(...args)=>{window.speechLog.push(args);return true;},
+      stopJapanese:()=>window.stops++,
+      openVoiceSettings:()=>{window.openedVoiceSettings=true;}
+    };
+    const Player=window.Audio;
+    window.Audio=function(src){
+      const a=new Player(src);
+      a.addEventListener('playing',()=>window.playedClips.push(a.playbackRate));
+      return a;
+    };
+  });
+  const fail=id=>page.evaluate(detail=>{
+    window.dispatchEvent(new CustomEvent('kakitori-speech-error',{detail}));
+  },id);
+  await page.reload();
+  await click('#gear');
+  assert.equal(await page.locator('#set-voice').inputValue(),'clips');
+  await page.selectOption('#set-voice','device');
+  await click('[data-act=voicepreview][data-text="か"]');
+  await click('[data-act=voicepreview][data-text="おはようございます。"]');
+  const [kana,phrase]=await page.evaluate(()=>window.speechLog);
+  assert.deepEqual(kana.slice(0,3),['カ',false,false]);
+  assert.deepEqual(phrase.slice(0,3),['おはようございます。',false,false]);
+  assert.notEqual(kana[3],phrase[3]);
+  await fail(kana[3]);
+  assert.equal(await page.evaluate(()=>window.playedClips.length),0);
+  await fail(phrase[3]);
+  await page.waitForFunction(()=>window.playedClips.length===1);
+  await page.evaluate(()=>{
+    window.deviceReadyForTest=false;
+    window.dispatchEvent(new Event('kakitori-voice'));
+  });
+  assert.match(await text('#voice-note'),/will use built-in audio/);
+  await click('[data-act=voicepreview][data-text="か"]');
+  await page.waitForFunction(()=>window.playedClips.length===2);
+  assert.equal(await page.evaluate(()=>window.speechLog.length),2);
+  await click('[data-act=voicesettings]');
+  assert.ok(await page.evaluate(()=>window.openedVoiceSettings));
+  await click('[data-act=settingsclose]');
+  await page.reload();
+  assert.equal((await state()).set.voice,'device');
+  await action('review');
+  await page.waitForFunction(()=>window.speechLog.length===1);
+  await action('slow');
+  const slow=await page.evaluate(()=>window.speechLog.at(-1));
+  assert.deepEqual(slow.slice(0,3),['カ',true,true]);
+  await action('pause');
+  assert.equal(await page.evaluate(()=>window.stops),2);
+  await fail(slow[3]);
+  assert.equal(await page.evaluate(()=>window.playedClips.length),0);
 });

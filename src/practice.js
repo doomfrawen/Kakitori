@@ -168,11 +168,8 @@ function flipCard(card,act){
   nameFlash(card.flipped);
   if(card===C && S.set.dir==='r2k') renderPractice();
 }
-function japaneseVoice(){
-  return window.speechSynthesis?.getVoices().find(v=>/^ja(-|_|$)/i.test(v.lang) && v.localService);
-}
 function voiceButton(){
-  if(!japaneseVoice() && !CLIPS[kataToHira(C.item?.ch||'')] && !NATIVE?.hasJapaneseVoice?.()) return '';
+  if(!CLIPS[kataToHira(C.item?.ch||'')] && !deviceReady()) return '';
   return `<button class="icon-btn" data-act="listen" title="${esc(t('practice.audio'))}" aria-label="${esc(t('practice.audio'))}">${icon('audio')}</button>`;
 }
 function speakKana(){ playJourney(C.item.ch); }

@@ -344,3 +344,10 @@ body:has(dialog[open]){overflow:hidden}
   .tabs button{min-height:49px;padding:4px 0}
   .seg.modes button{min-height:38px}
 }
+.voice-samples{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.voice-sample{gap:6px;min-height:46px;border-radius:12px;padding:8px 12px;font-size:15px;color:var(--ai);background:var(--ai-soft);border-color:transparent}
+.voice-sample .icon{width:18px;height:18px;flex:none}
+.voice-sample [lang=ja]{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+#voice-card [hidden]{display:none}
+#voice-card .ghost{margin-top:9px}
+@media(max-width:390px){.voice-sample{font-size:14px;padding:8px;gap:4px}.voice-sample [lang=ja]{font-size:14px}}

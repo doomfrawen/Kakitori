@@ -4,7 +4,7 @@ Learn Japanese through reading, listening and handwriting practice on your phone
 
 ## Start a Journey
 
-Kakitori 2.0.2 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
+Kakitori 2.0.3 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
 
 - Hear a character, type its reading, write it and find it in a word. The course includes 372 words, phrases and sentences with synthesized Japanese audio. Use **Slow** to replay a difficult phrase. For a single kana, **Slow ×2** plays the sound twice with a pause.
 - Pause a lesson with **×** and resume it on the same device. At the end, retry missed questions or take a **Boss battle**. Answer at least 80% correctly without hints to earn a passport stamp.
@@ -34,7 +34,14 @@ On Android, if music is playing when you open Kakitori or start practice, a brie
 - Under **Settings → Writing → Stroke strictness**, choose **Gentle** for extra room with proportions and uneven lines, **Standard** for the original distance tolerance or **Strict** for closer matching. Gentle is the default. All three check count, order and direction.
 - Tap **Trace** before checking to show the numbered guide under your pen. Tap **Hide trace** to continue on your own. In Journey, using Trace or Stroke order counts as guided practice for that question.
 - After checking, compare your writing with the model. A checkmark indicates a matched stroke and a cross identifies one to review. Tap a stroke number to isolate it in both grids. If the counts differ, compare the two drawings and the total number of strokes.
+- If you miss a stroke, tap **Try Again** and trace the same character in numbered order. Tap **Check**, then **Try from memory** to clear the guide and write on a blank pad. Repeat as often as you like, or tap **Skip tracing** to go straight to the blank pad. Only the first attempt counts toward your Journey score.
 - The stroke checker compares paths to a reference character. It can still misjudge similar shapes or individual writing styles.
+
+## Japanese voice
+
+Under **Settings → Japanese voice**, compare **Built-in audio** with **Device voice** using the samples for か (ka) and おはようございます。 (Good morning).
+
+The default is 441 offline MP3 clips synthesized with the Mei voice in pyopenjtalk-plus. Device voice reads each prompt aloud using an installed offline Japanese text-to-speech voice. Sound quality and pronunciation depend on your speech engine. On Android, tap **Voice settings** to look for Japanese voice data. Kakitori falls back to built-in audio if the device voice is missing or fails.
 
 ## Practice tips
 
@@ -67,6 +74,7 @@ Update all devices to 2.0 before syncing. Older versions can overwrite the stamp
 | `src/curriculum.js`, `src/chunks.js`, `src/journey.*.json` | Japanese course content, sentence tiles and localized Journey controls |
 | `src/ink.js`, `src/ink.css`, `src/handwriting.js` | Writing pad, stroke feedback and scoring |
 | `src/scheduler.js`, `src/vendor/ts-fsrs.min.js` | Review scheduling and the bundled FSRS-7 implementation |
+| `src/speech.js` | Voice selection, playback, slow repeats and offline fallback |
 | `src/voices.zip`, `tools/build_voices.py` | Offline MP3 clips and their generator |
 | `src/practice.js`, `src/practice.css`, `src/art.svg` | Practice controls, layout and original illustrations embedded by the build |
 | `src/fonts/` | The Nunito Latin variable font for offline use |

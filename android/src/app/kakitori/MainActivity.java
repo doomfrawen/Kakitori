@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private View topBar, bottomBar;
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile JapaneseSpeech speech;
+    private volatile boolean resumed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,7 +67,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.2");
+        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.3");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -183,15 +184,19 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
                 pack = "";
             }
-            final String quoted = JSONObject.quote(pack)
-                    .replace(String.valueOf((char) 0x2028), "\\u2028")
-                    .replace(String.valueOf((char) 0x2029), "\\u2029");
+            final String quoted = jsString(pack);
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed()) {
                     web.evaluateJavascript("if(window.kakitoriImportStudyPack) window.kakitoriImportStudyPack(" + quoted + ")", null);
                 }
             });
         }, "Kakitori study pack").start();
+    }
+
+    private static String jsString(String text) {
+        return JSONObject.quote(text)
+                .replace(String.valueOf((char) 0x2028), "\\u2028")
+                .replace(String.valueOf((char) 0x2029), "\\u2029");
     }
 
     private void voiceChanged() {
@@ -202,6 +207,8 @@ public class MainActivity extends Activity {
     private final class JapaneseSpeech extends UtteranceProgressListener {
         final TextToSpeech engine;
         volatile boolean ready;
+        private long serial;
+        private String active, requestId;
 
         JapaneseSpeech() {
             // Some engines report failure synchronously, before the constructor returns.
@@ -211,9 +218,8 @@ public class MainActivity extends Activity {
         private void init(int status) {
             if (speech != this) return;
             try {
-                if (status == TextToSpeech.SUCCESS) {
-                    engine.setOnUtteranceProgressListener(this);
-                    engine.setSpeechRate(0.85f);
+                if (status == TextToSpeech.SUCCESS
+                        && engine.setOnUtteranceProgressListener(this) == TextToSpeech.SUCCESS) {
                     ready = selectVoice();
                 }
             } catch (RuntimeException ignored) { }
@@ -233,12 +239,61 @@ public class MainActivity extends Activity {
             return false;
         }
 
+        // Queue the pause and second reading together so stop() cancels both.
+        // Internal IDs are unique even when the page reuses a request ID.
+        synchronized boolean play(String text, boolean slow, boolean repeat, String id) {
+            if (speech != this || !resumed || !ready || text == null || text.trim().isEmpty()
+                    || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
+            active = "ja-" + (++serial) + "-";
+            requestId = id;
+            try {
+                if (queue(text, slow, repeat)) return true;
+            } catch (RuntimeException ignored) { }
+            // The caller handles false immediately. Ignore callbacks for a partial queue.
+            stop();
+            return false;
+        }
+
+        private boolean queue(String text, boolean slow, boolean repeat) {
+            if (engine.setSpeechRate(slow ? 0.60f : 0.85f) != TextToSpeech.SUCCESS) return false;
+            String first = active + (repeat ? "first" : "last");
+            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, first) != TextToSpeech.SUCCESS) return false;
+            if (!repeat) return true;
+            if (engine.playSilentUtterance(240, TextToSpeech.QUEUE_ADD, active + "pause")
+                    != TextToSpeech.SUCCESS) return false;
+            return engine.speak(text, TextToSpeech.QUEUE_ADD, null, active + "last") == TextToSpeech.SUCCESS;
+        }
+
+        synchronized void stop() {
+            active = null;
+            requestId = null;
+            try { engine.stop(); } catch (RuntimeException ignored) { }
+        }
+
         @Override public void onStart(String id) { }
-        @Override public void onDone(String id) { }
+        @Override public void onDone(String id) {
+            if (id == null || !id.endsWith("-last")) return;
+            main.post(() -> {
+                synchronized (this) {
+                    if (active != null && id.startsWith(active)) {
+                        active = null;
+                        requestId = null;
+                    }
+                }
+            });
+        }
+
         @Override public void onError(String id) {
             main.post(() -> {
-                if (speech == this && ready) {
+                synchronized (this) {
+                    if (speech != this || !resumed || active == null || id == null || !id.startsWith(active)) return;
+                    String failed = requestId;
+                    stop();
                     ready = false;
+                    if (web != null && failed != null) {
+                        web.evaluateJavascript("window.dispatchEvent(new CustomEvent('kakitori-speech-error',"
+                                + "{detail:" + jsString(failed) + "}))", null);
+                    }
                     voiceChanged();
                 }
             });
@@ -277,20 +332,19 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean speakJapanese(String text) {
+            return playJapanese(text, false, false, null);
+        }
+
+        @JavascriptInterface
+        public boolean playJapanese(String text, boolean slow, boolean repeat, String requestId) {
             JapaneseSpeech current = speech;
-            if (current == null || !current.ready || text == null || text.trim().isEmpty()
-                    || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
-            try {
-                if (current.engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ja") == TextToSpeech.SUCCESS) return true;
-            } catch (RuntimeException ignored) { }
-            current.onError("ja");
-            return false;
+            return current != null && current.play(text, slow, repeat, requestId);
         }
 
         @JavascriptInterface
         public void stopJapanese() {
             JapaneseSpeech current = speech;
-            if (current != null && current.ready) current.engine.stop();
+            if (current != null) current.stop();
         }
 
         @JavascriptInterface
@@ -455,7 +509,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (speech != null && speech.ready) speech.engine.stop();
+        resumed = false;
+        if (speech != null) speech.stop();
         super.onPause();
         if (web != null) web.onPause();
     }
@@ -463,6 +518,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         if (web != null) web.onResume();
         // Recheck installed voices on return from the speech settings screen.
         if (speech == null || !speech.ready) {
@@ -478,7 +534,10 @@ public class MainActivity extends Activity {
     private void releaseSpeech() {
         JapaneseSpeech old = speech;
         speech = null;
-        if (old != null) old.engine.shutdown();
+        if (old != null) {
+            old.stop();
+            old.engine.shutdown();
+        }
     }
 
     @Override

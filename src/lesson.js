@@ -173,6 +173,12 @@ function useJourneyHint(){
   Trip.run.help=true; storeLesson();
 }
 function journeyInk(res){
+  if(W.retry){
+    saveLessonInk(); render();
+    const actions=$('.ink-choices');
+    if(actions && actions.getBoundingClientRect().bottom>innerHeight) actions.scrollIntoView({block:'nearest'});
+    return;
+  }
   if(!W.strokes.length) useJourneyHint();
   saveLessonInk();
   scoreTask(res.pass);
@@ -217,6 +223,7 @@ function scoreTask(ok,wrong=null){
 }
 function nextTask(){
   const r=Trip.run, q=r.queue[r.i];
+  if(q.kind==='write' && !W.checked) return;
   if(!r.result && !['discover','study'].includes(q.kind)) return;
   r.seen[q.id]=(r.seen[q.id]||0)+1; r.i++;
   if(q.kind==='write'){ W.item=null; Trip.writeTask=null; }
@@ -312,31 +319,34 @@ function renderLesson(v){
   const intro=['discover','study'].includes(q.kind), infinite=r.mode==='endless';
   const count=infinite?jt('question',{n:r.attempts+(result?0:1)}):jt('count',{n:r.i+1,total:r.queue.length});
   const label=r.mode==='boss'?'boss':infinite?'endless':r.mode==='pairs'?'pair':r.mode==='review'?'review':'lesson';
-  const guided=q.kind==='write' && r.help;
-  const feedback=result?`<section class="jfeedback ${result.correct?'yes':'no'}${guided?' guided':''}" role="status">
+  const writing=q.kind==='write';
+  if(writing && Trip.writeTask!==q){
+    setWrite('kw:'+q.id); W.isNew=false; Trip.writeTask=q;
+    restoreLessonInk(r);
+  }
+  const guided=writing && r.help;
+  const retry=writing && W.retry;
+  const feedback=result && !retry?`<section class="jfeedback ${result.correct?'yes':'no'}${guided?' guided':''}" role="status">
     <div class="jverdict">${icon(result.correct?'check':'review')}${guided?esc(t('ink.assisted')):jt(result.correct?'knew':r.help?'hintUsed':'miss')}</div>
     ${q.kind!=='write'?modelAnswer(q):''}
     ${q.kind!=='write'&&q.kind!=='listen'&&q.kind!=='listenText'?audioControl(true):''}
     </section>`:'';
   let actions='';
-  if(intro||result) actions=jprimary('next',intro?tr('ready'):r.i===r.queue.length-1&&!infinite?tr('finish'):t('next'));
+  if(intro || (result && (!writing || W.checked))){
+    const label=intro?tr('ready'):r.i===r.queue.length-1&&!infinite?tr('finish'):t('next');
+    actions=writing && writingAction()?jbutton('next',esc(label)+icon('arrow'),'btn ghost ink-move-on'):jprimary('next',label);
+  }
   else if(q.kind==='translate') actions=r.reveal?`<div class="actions">${jbutton('helped',jt('helped'))}${jbutton('knew',jt('understood'),'btn primary')}</div>`:jprimary('reveal',tr('reveal'));
   else if(q.kind!=='write') actions=jbutton('answer',jt('show'),'btn ghost');
   v.innerHTML=`<div class="lesson-top">${jbutton('pause',icon('close'),'icon-btn',`aria-label="${jt('pause')}"`)}
     <div><strong>${jt(label)}</strong> · ${count}</div><span>${flame} ${r.combo}×</span></div>
     ${infinite?'':jbar(r.i+(result?1:0),r.queue.length)}
     <section class="question-card side-card">
-      <h2>${esc(guided || (result && q.kind==='write') ? t('writing') : taskHeading(q))}</h2>${questionBody(q,r)}
+      <h2>${esc(writing?writingTitle():taskHeading(q))}</h2>${questionBody(q,r)}
     </section>
     ${feedback}
     <div class="jactions">${actions}${infinite?jbutton('finish',jt('leave'),'btn ghost'):''}</div>`;
-  if(q.kind==='write'){
-    if(Trip.writeTask!==q){
-      setWrite('kw:'+q.id); W.isNew=false; Trip.writeTask=q;
-      restoreLessonInk(r);
-    }
-    renderWrite($('#j-write'),[KBY[q.id]],true);
-  }
+  if(writing) renderWrite($('#j-write'),[KBY[q.id]],true);
   const input=$('#j-input');
   if(input){
     input.addEventListener('input',()=>{r.input=input.value;});
@@ -357,7 +367,7 @@ function journeyKey(e){
   if(e.key==='Escape'){ journeyHome(); return; }
   if(e.target.closest('input,button,textarea,select')) return;
   const b=/^[1-4]$/.test(e.key)?document.querySelectorAll('[data-j=pick]')[+e.key-1]:
-    [' ','Enter'].includes(e.key)?$('[data-j=next]'):null;
+    [' ','Enter'].includes(e.key)?$('.ink-again')||$('[data-j=next]'):null;
   if(b && !b.disabled){ e.preventDefault(); b.click(); }
 }
 function journeyAction(button){

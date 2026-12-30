@@ -6,12 +6,14 @@ function setWrite(k){
   W.key=k; W.item=KBY[k.slice(3)]; W.strokes=[]; W.cur=null; W.checked=false; W.marks=null; W.msg=''; W.verdict='';
   W.showHint=false; W.isNew=!S.srs[k]; W.introPlayed=false; W.orderShown=false; W.anim=(W.anim||0)+1; W.suggest=null;
   W.selected=null; W.trace=!inLesson() && S.set.trace;
+  W.retry=''; W.guided=W.trace;
 }
 // Only the current question's ink is kept on the device. A resumption
 // reuses the original evaluation even if the learner changed difficulty.
 function saveLessonInk(){
   if(!inLesson() || !Trip.writeTask) return;
-  Trip.run.ink={trace:W.trace,strokes:W.strokes,marks:W.marks,msg:W.msg};
+  Trip.run.ink={trace:W.trace,strokes:W.strokes,marks:W.marks,msg:W.msg,
+    retry:W.retry,checked:W.checked,verdict:W.verdict};
   storeLesson();
 }
 function restoreLessonInk(run){
@@ -19,23 +21,59 @@ function restoreLessonInk(run){
   if(ink && Array.isArray(ink.strokes) && ink.strokes.every(st=>Array.isArray(st) && st.length &&
     st.every(p=>Array.isArray(p) && p.length===2 && p.every(Number.isFinite)))){
     W.strokes=ink.strokes;
-    W.trace=!!ink.trace && run.help;
+    if(run.result && ['trace','memory'].includes(ink.retry)) W.retry=ink.retry;
+    W.trace=W.retry ? W.retry==='trace' : !!ink.trace && !!run.help;
+    W.guided=W.retry ? W.trace : !!run.help;
   }
-  if(run.result){
+  if(run.result && (!W.retry || ink.checked)){
     W.checked=true;
     W.marks=Array.isArray(ink?.marks)?ink.marks:null;
     W.msg=ink?.msg || t('cmp.model',{strokes:tn('strokes',strokeCount(W.item.ch))});
-    W.verdict=run.result.ok?'ok':W.strokes.length?'off':'';
+    W.verdict=(W.retry?ink.verdict==='ok':run.result.ok)?'ok':W.strokes.length?'off':'';
   }
+}
+// Retries are extra practice on the same prompt. Never change the original
+// answer or the learner's saved tracing preference during a retry.
+function retryWriting(phase){
+  if(!W.item || (!W.checked && W.retry!=='trace')) return;
+  W.strokes=[]; W.cur=null; W.pid=null; W.selected=null; W.marks=null;
+  W.checked=false; W.verdict=''; W.msg=''; W.suggest=null;
+  W.retry=phase; W.trace=phase==='trace'; W.guided=W.trace;
+  W.orderShown=false; W.introPlayed=true; W.showHint=false; W.anim++;
+  saveLessonInk(); render();
+  if(inLesson()) window.scrollTo(0,0);
+  else $('#cell')?.scrollIntoView({block:'center'});
+}
+function writingTitle(){
+  if(W.checked) return t('writing');
+  if(W.retry==='trace') return t('ink.traceFirst');
+  if(W.retry==='memory') return t('ink.fromMemory');
+  return W.guided?t('writing'):tr('writing');
+}
+function writingAction(){
+  if(!W.checked) return '';
+  if(W.verdict!=='ok') return 'tryagain';
+  if(W.guided) return 'trymemory';
+  return '';
 }
 function checkWriting(){
   const result=compareStrokes(W.strokes,W.item.ch);
   W.checked=true; W.cur=null; W.anim++; W.marks=result.marks; W.msg=result.msg;
   W.verdict=result.pass?'ok':W.strokes.length?'off':'';
+  if(result.pass && (W.retry || W.guided)) W.msg=t(W.guided?'ink.traced':'ink.recovered');
   W.suggest=result.pass?1:0;
   return result;
 }
 function markGuided(){
+  W.guided=true;
+  if(W.retry){
+    if(W.retry==='memory'){
+      W.retry='trace'; W.trace=true; W.anim++; W.orderShown=false;
+      saveLessonInk(); render();
+    }
+    return;
+  }
+  if(!inLesson()) return;
   useJourneyHint();
   const heading=$('.question-card h2');
   if(heading) heading.textContent=t('writing');
@@ -44,9 +82,10 @@ function markGuided(){
 }
 function toggleTrace(){
   if(W.checked) return;
+  if(W.retry){ markGuided(); return; }
   W.trace=!W.trace; W.anim++; W.orderShown=false;
+  if(W.trace) markGuided();
   if(inLesson()){
-    if(W.trace) markGuided();
     saveLessonInk();
   }else{
     S.set.trace=W.trace;
@@ -60,12 +99,16 @@ function toggleTrace(){
 function updatePen(){
   W.cur=null; drawInk(); saveLessonInk();
   const button=$('[data-act="check"]');
-  if(button) button.textContent=t(W.strokes.length?'check':'showme');
+  if(button){
+    button.textContent=t(W.strokes.length || W.retry==='trace'?'check':'showme');
+    button.disabled=W.retry==='trace' && !W.strokes.length;
+  }
 }
 function inkGrid(){
   return '<svg class="grid" viewBox="0 0 109 109" aria-hidden="true"><line x1="54.5" y1="0" x2="54.5" y2="109"/><line x1="0" y1="54.5" x2="109" y2="54.5"/></svg>';
 }
 function drawingPad(lesson){
+  const tracing=W.retry==='trace';
   return `<div class="cell-wrap"><div class="cell" id="cell">
       ${inkGrid()}
       <svg class="guide" id="guide" viewBox="0 0 109 109" aria-hidden="true"></svg>
@@ -74,17 +117,19 @@ function drawingPad(lesson){
     <div class="tools ink-tools">
       <button class="tool" data-act="undo">${esc(t('undo'))}</button>
       <button class="tool" data-act="clear">${esc(t('tool.clear'))}</button>
-      <button class="tool" data-act="trace" aria-pressed="${W.trace}">${icon('write')}<span>${esc(t(W.trace?'ink.hide':'trace'))}</span></button>
+      ${tracing?`<button class="tool" data-act="trymemory">${esc(t('ink.skip'))}</button>`:
+        `<button class="tool" data-act="trace" aria-pressed="${W.trace}">${icon('write')}<span>${esc(t(W.trace?'ink.hide':'trace'))}</span></button>`}
       <button class="tool" data-act="order">${esc(t('order'))}</button>
     </div>
-    ${lesson?`<p id="ink-hint" aria-live="polite">${esc(t(Trip.run.help?'ink.assisted':'ink.hint'))}</p>`:''}
-    <div class="actions"><button class="btn primary" data-act="check">${esc(t(W.strokes.length?'check':'showme'))}</button></div>`;
+    ${lesson || W.retry?`<p id="ink-hint" aria-live="polite">${esc(t(W.retry?(lesson?'ink.retryNote':'ink.keep'):W.guided?'ink.assisted':'ink.hint'))}</p>`:''}
+    <div class="actions"><button class="btn primary" data-act="check" ${tracing && !W.strokes.length?'disabled':''}>${esc(t(W.strokes.length || tracing?'check':'showme'))}</button></div>`;
 }
 function strokeClass(i){
   return W.marks ? (W.marks[i]?'matched':'missed') : '';
 }
 function inkReview(lesson){
-  const yours=W.strokes.length>0;
+  const yours=W.strokes.length>0, action=writingAction();
+  const memory=action==='trymemory';
   const scores=W.marks?.map((ok,i)=>{
     const label=esc(t(ok?'ink.right':'ink.retry',{n:i+1}));
     return `<button class="stroke-tag ${strokeClass(i)}" data-act="selectstroke" data-index="${i}"
@@ -108,7 +153,10 @@ function inkReview(lesson){
   ${scores?`<div class="stroke-tags">${scores}</div>
     ${W.marks.length>1?`<p class="focus-note">${esc(t('ink.focus'))}</p>`:''}`:''}
   <p class="feedback ${W.verdict}" aria-live="polite">${esc(W.msg)}</p>
-  <button class="tool ink-replay" data-act="order">${icon('review')}${esc(t('order'))}</button>
+  <div class="ink-choices">
+    <button class="tool ink-replay" data-act="order">${icon('review')}${esc(t('order'))}</button>
+    ${action?`<button class="btn primary ink-again" data-act="${action}">${icon(memory?'arrow':'write')}${esc(t(memory?'ink.tryMemory':'ink.tryAgain'))}</button>`:''}
+  </div>
   ${lesson?'':`<div class="actions">
     <button class="btn bad${W.suggest===0?' suggest':''}" data-act="wgrade" data-g="0">${esc(t('missed'))}</button>
     <button class="btn good${W.suggest===1?' suggest':''}" data-act="wgrade" data-g="1">${esc(t('gotit'))}</button>
@@ -117,11 +165,12 @@ function inkReview(lesson){
 function renderWrite(stage,pool,lesson=false){
   if(!W.item || !pool.includes(W.item)) nextWrite(pool);
   const it=W.item; const n=strokeCount(it.ch);
-  const showHint = !lesson && !W.checked && (W.showHint || W.isNew);
+  const showHint = !lesson && !W.retry && !W.checked && (W.showHint || W.isNew);
   stage.innerHTML = `
+    ${!lesson && W.retry && !W.checked?`<h2 class="retry-heading">${esc(writingTitle())}</h2>`:''}
     <div class="prompt">
       <div class="pl"><span class="sound">${esc(it.r)}</span><span class="in-script">${esc(t(it.s==='h'?'in.h':'in.k'))}${W.isNew?`<span class="new-tag">${esc(t('new'))}</span>`:''}</span></div>
-      ${W.isNew||lesson||W.checked?'':`<button class="btn small ghost" data-act="hint" aria-expanded="${W.showHint}">${esc(t(W.showHint?'hint.hide':'hint'))}</button>`}
+      ${W.isNew||lesson||W.checked||W.retry?'':`<button class="btn small ghost" data-act="hint" aria-expanded="${W.showHint}">${esc(t(W.showHint?'hint.hide':'hint'))}</button>`}
     </div>
     ${showHint?`<p class="hint">${esc(mnemonic(it))}${esc(t('mn.sep'))}${esc(t('hint.strokes',{strokes:tn('strokes', n)}))}</p>`:''}
     ${W.checked?inkReview(lesson):drawingPad(lesson)}`;
@@ -200,7 +249,7 @@ function pDown(e){
   W.pid=e.pointerId; W.cur=[evPt(e)]; W.strokes.push(W.cur);
   if(W.orderShown){ W.anim++; W.orderShown=false; renderGuide(); }
   drawInk();
-  const btn=$('[data-act="check"]'); if(btn) btn.textContent=t('check');
+  const btn=$('[data-act="check"]'); if(btn){ btn.disabled=false; btn.textContent=t('check'); }
 }
 function pMove(e){
   if(!W.cur || e.pointerId!==W.pid) return;

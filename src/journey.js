@@ -1,7 +1,7 @@
 // Each region has a series of small lessons. A stamp records a passed
 // assessment, independently of the longer-term, per-skill review schedule.
 const REGIONS=['Hokkaido','Tohoku','Kanto','Chubu','Kansai','Chugoku','Shikoku','Kyushu'];
-const Trip={page:'home',run:null,audio:null,audioUntil:0,started:0,writeTask:null};
+const Trip={page:'home',run:null,started:0,writeTask:null};
 const TRIP_KEY='kakitori.lesson.v2';
 const TYPES=['discover','recognize','recall','listen','write','apply','study','meaning','build','choose','listenText','translate'];
 const WORDS=new Map();
@@ -36,47 +36,6 @@ function storeLesson(){
 }
 function discardJourney(){
   stopJourneyAudio(); Trip.run=null; Trip.writeTask=null; Trip.page='home'; storeLesson();
-}
-function stopJourneyAudio(){
-  clearTimeout(Trip.replayTimer);
-  // A stopped WebView player can still appear in Android's playback snapshot briefly.
-  if(Trip.spoken || (Trip.audio && !Trip.audio.paused)) Trip.audioUntil=performance.now()+500;
-  if(Trip.audio){ Trip.audio.pause(); Trip.audio=null; }
-  if(Trip.spoken){ window.speechSynthesis?.cancel(); NATIVE?.stopJapanese?.(); Trip.spoken=false; }
-}
-function playJourney(text,slow=false){
-  stopJourneyAudio();
-  const voice=CLIPS[KBY[text]?kataToHira(text):text];
-  function local(){
-    const spoken=KBY[text]?.s==='h'?KBY[text].other:text;
-    Trip.spoken=true;
-    if(!slow && NATIVE?.hasJapaneseVoice?.() && NATIVE.speakJapanese(spoken)) return;
-    const v=japaneseVoice();
-    if(!v){
-      if(NATIVE?.hasJapaneseVoice?.() && NATIVE.speakJapanese(spoken)) return;
-      toast(t('practice.noaudio')); return;
-    }
-    const u=new SpeechSynthesisUtterance(spoken);
-    u.lang='ja-JP'; u.voice=v; u.rate=slow?.6:.9;
-    u.onerror=e=>{ if(!['interrupted','canceled'].includes(e.error)) toast(t('practice.noaudio')); };
-    speechSynthesis.speak(u);
-  }
-  if(!voice) return local();
-  const a=Trip.audio=new Audio('data:audio/mpeg;base64,'+voice);
-  a.addEventListener('ended',()=>{ Trip.audioUntil=performance.now()+500; });
-  // A short mora is easier to distinguish on a second hearing. Use a
-  // gentle slowdown with pitch preservation, and leave phrases intact.
-  const repeat=slow && !!KBY[text];
-  a.preservesPitch=true;
-  a.playbackRate=slow ? (repeat ? 0.82 : 0.72) : 1;
-  function play(){ a.play().catch(()=>{ if(Trip.audio===a) local(); }); }
-  if(repeat) a.addEventListener('ended',()=>{
-    if(Trip.audio!==a) return;
-    Trip.replayTimer=setTimeout(()=>{
-      if(Trip.audio===a){ a.currentTime=0; play(); }
-    },180);
-  },{once:true});
-  play();
 }
 function jt(k,v){ return esc(tr(k,v)); }
 function jbutton(action,content,cls='btn',attrs=''){
