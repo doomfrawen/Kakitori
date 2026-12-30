@@ -3,7 +3,7 @@
 const REGIONS=['Hokkaido','Tohoku','Kanto','Chubu','Kansai','Chugoku','Shikoku','Kyushu'];
 const Trip={page:'home',run:null,started:0,writeTask:null};
 const TRIP_KEY='kakitori.lesson.v2';
-const TYPES=['discover','recognize','recall','listen','write','apply','study','meaning','build','choose','listenText','translate'];
+const TYPES=['discover','recognize','recall','listen','trace','write','apply','study','meaning','build','choose','listenText','translate'];
 const WORDS=new Map();
 COURSE.forEach((stage,r)=>stage.forEach((item,i)=>WORDS.set('jp:'+r+'-'+i,{...item,r,id:'jp:'+r+'-'+i})));
 const ALPHABETS=['いえきあか','イカキアウ'].map((first,i)=>[...new Set(first+ROWS.map(row=>i?row.k:row.h).join(''))]);

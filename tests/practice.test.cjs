@@ -34,6 +34,8 @@ afterEach(async () => {
 async function open(options={}, saved=null){
   page = await browser.newPage({locale:'en-US', reducedMotion:'reduce', ...options});
   page.setDefaultTimeout(4000);
+  // Navigation includes the whole offline speech library. Keep UI timeouts separate.
+  page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', e=>errors.push(e.message));
   page.on('console', msg=>{ if(msg.text().includes('Kakitori: missing text')) errors.push(msg.text()); });
   await page.goto(url);

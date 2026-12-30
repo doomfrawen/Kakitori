@@ -20,6 +20,7 @@ import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
+import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -67,7 +68,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.4");
+        s.setUserAgentString(s.getUserAgentString() + " RenshuApp/2.0.5");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -301,6 +302,21 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        /** Expose only the numbered, bundled pronunciation assets to the lesson. */
+        @JavascriptInterface
+        public String pronunciationClip(int number) {
+            if (number < 1) return null;
+            try (InputStream in = getAssets().open("speech/" + number + ".mp3")) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) > 0) bytes.write(buffer, 0, count);
+                return Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
+            } catch (java.io.IOException missing) {
+                return null;
+            }
+        }
+
         /** A one-shot status check, with no audio focus, capture or background listener. */
         @JavascriptInterface
         public boolean isMusicPlaying() {

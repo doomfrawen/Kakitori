@@ -34,6 +34,8 @@ afterEach(async()=>{
 async function open(saved,options={},initialPlayback){
   page=await browser.newPage({locale:'en-US',reducedMotion:'reduce',...options});
   page.setDefaultTimeout(4000);
+  // Navigation includes the whole offline speech library. Keep UI timeouts separate.
+  page.setDefaultNavigationTimeout(20000);
   page.on('pageerror',err=>errors.push(err.message));
   page.on('console',msg=>{ if(msg.text().includes('Kakitori: missing text')) errors.push(msg.text()); });
   if(initialPlayback!==undefined) await page.addInitScript(androidAudio,initialPlayback);
@@ -145,6 +147,28 @@ async function hasInk(){
     canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(value=>value!==0));
 }
 
+// Trace the displayed strokes in order. Dispatch the pen samples in one
+// browser call to keep a full mobile lesson fast even for complex curves.
+async function followGuide(){
+  const paths=await page.locator('#ink').evaluate(canvas=>{
+    const box=canvas.getBoundingClientRect();
+    const send=(type,p)=>canvas.dispatchEvent(new PointerEvent(type,{
+      pointerType:'pen',pointerId:2,button:0,buttons:type==='pointerup'?0:1,
+      clientX:box.left+p.x*box.width/109,clientY:box.top+p.y*box.height/109
+    }));
+    const strokes=[...document.querySelectorAll('#guide path')];
+    for(const path of strokes){
+      const length=path.getTotalLength();
+      send('pointerdown',path.getPointAtLength(0));
+      for(let i=1;i<=48;i++) send('pointermove',path.getPointAtLength(length*i/48));
+      send('pointerup',path.getPointAtLength(length));
+    }
+    return strokes.length;
+  });
+  assert.ok(paths>0);
+  await click('[data-act=check]');
+}
+
 function checkKanaWords(queue,script){
   const words=queue.filter(q=>q.id.startsWith('jp:'));
   const studied=words.filter(q=>q.kind==='study').map(q=>q.id);
@@ -168,6 +192,12 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
   const readings={い:'i',え:'e',き:'ki',あ:'a',か:'ka'};
   const {queue}=await run();
   checkKanaWords(queue,0);
+  assert.deepEqual(queue.filter(q=>q.kind==='trace').map(q=>q.id),Object.keys(readings));
+  for(const id of Object.keys(readings)){
+    const step=kind=>queue.findIndex(q=>q.kind===kind && q.id===id);
+    assert.equal(step('trace'),step('recognize')+1,id);
+    assert.ok(step('write')>step('trace')+1,'Space the blank attempt for '+id);
+  }
   const encountered=new Set();
   let graded=0,correct=0;
   for(const q of queue){
@@ -175,6 +205,11 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
     switch(q.kind){
       case 'discover': case 'study': break;
       case 'recognize': case 'listen': await pick(q.id); break;
+      case 'trace':
+        await followGuide();
+        assert.equal((await state()).traced[q.id],true);
+        assert.equal((await state()).srs['kw:'+q.id],undefined);
+        break;
       case 'recall': await typeReading(readings[q.id]); break;
       case 'apply':
         assert.equal(await page.locator('.jp-text mark').first().innerText(),q.id);
@@ -183,6 +218,7 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
       case 'write':
         assert.equal(await page.locator('[data-act=trace]').isVisible(),true);
         assert.equal(await count('#guide path'),0);
+        assert.equal(await hasInk(),false);
         if(q.id==='い') await writeI();
         else await click('#j-write [data-act=check]');
         break;
@@ -194,7 +230,7 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
       }
       default: assert.fail(q.kind);
     }
-    if(!['discover','study'].includes(q.kind)){
+    if(!['discover','study','trace'].includes(q.kind)){
       graded++;
       const assisted=q.kind==='write' && q.id!=='い';
       if(!assisted) correct++;
@@ -220,6 +256,59 @@ test('first mobile lesson introduces real words, listening, recall and handwriti
   assert.equal((await run()).mode,'boss');
 });
 
+test('a guided trace can pause, fail and retry without grading the learner or changing the streak',async()=>{
+  await open();
+  await action('begin');
+  await action('next');
+  await pick('い');
+  await action('next');
+  const before=await state();
+  const scores=({attempts,score,combo,best})=>({attempts,score,combo,best});
+  const started=await run();
+  assert.equal(started.queue[started.i].kind,'trace');
+  assert.equal(await count('#guide path'),2);
+  assert.deepEqual(await page.locator('#guide text').allTextContents(),['1','2']);
+  assert.equal(await count('[data-j=next]:enabled'),0);
+  await drawStrokes([strokesI[0]]);
+  await action('pause');
+  await page.reload();
+  await action('resume');
+  assert.equal(await hasInk(),true);
+  assert.equal(await count('#guide path'),2);
+  await click('[data-act=check]');
+  assert.equal(await count('[data-j=next]:enabled'),0);
+  assert.ok(!(await state()).traced?.['い']);
+  assert.deepEqual(scores(await run()),scores(started));
+  await click('[data-act=tryagain]');
+  assert.equal(await count('#guide path'),2);
+  assert.equal(await hasInk(),false);
+  await writeI();
+  assert.equal((await state()).traced['い'],true);
+  await page.reload();
+  await action('resume');
+  assert.equal(await count('[data-j=next]:enabled'),1);
+  assert.deepEqual(scores(await run()),scores(started));
+  await action('next');
+  assert.equal((await run()).i,started.i+1);
+  const after=await state();
+  assert.equal(after.traced['い'],true);
+  assert.deepEqual(after.day,before.day);
+  assert.deepEqual(after.srs,before.srs);
+});
+
+test('reading alone and failed writing still need guided tracing, unlike past successful writing or tracing',async()=>{
+  const seen={b:1,n:1,c:1,d:Date.now()+600000};
+  await open({traced:{'い':true},srs:{
+    'kr:き':{...seen,solo:true},
+    'kw:か':seen,
+    'kw:え':{...seen,c:0,b:0}
+  }});
+  await action('begin');
+  const {queue}=await run();
+  assert.deepEqual(queue.filter(q=>q.kind==='trace').map(q=>q.id),['え','き','あ']);
+  assert.deepEqual(new Set(queue.filter(q=>q.kind==='write').map(q=>q.id)),new Set('いえきあか'));
+});
+
 test('all personal goals keep both kana lessons free of later course items, even when due',async()=>{
   await open();
   const due={n:1,c:0,b:0,d:1};
@@ -242,8 +331,8 @@ test('all personal goals keep both kana lessons free of later course items, even
 test('upgrading a paused 2.0.3 lesson at step 37 replaces the wallet sentence with a familiar word',async()=>{
   await open();
   await action('begin');
-  // 2.0.3 shared the first 36 steps, then inserted two sentence exercises.
-  const completed=(await run()).queue.slice(0,36);
+  // 2.0.3 had no guided trace steps and ended with two sentence exercises.
+  const completed=(await run()).queue.filter(q=>q.kind!=='trace').slice(0,36);
   const queue=[...completed,{kind:'study',id:'jp:3-9'},{kind:'listenText',id:'jp:3-9'}];
   assert.equal(queue.length,38);
   const attempts=completed.filter(q=>!['study','discover'].includes(q.kind)).length;
@@ -292,6 +381,11 @@ test('a graded answer survives pause and reload exactly once, with mix-ups and h
   await page.keyboard.press('1');
   assert.deepEqual(await state(),graded);
   await action('next');
+  assert.equal(await count('#guide path'),2);
+  await action('defer');
+  assert.ok(!(await state()).traced?.['い']);
+  assert.deepEqual((await state()).srs,graded.srs);
+  assert.equal((await run()).attempts,1);
   await action('next');
   await action('answer');
   const afterHint=await state();
@@ -331,6 +425,25 @@ test('a boss attempt below 80% can be retried, and exactly 80% earns a persisten
   assert.equal(await count('.stamp-line .win'),1);
   await action('begin');
   assert.equal((await run()).unit,1);
+});
+
+test('deferring two overdue first traces in endless keeps both due for a future session',async()=>{
+  const missed={n:1,c:0,b:0,d:1};
+  await open({srs:{'kw:い':missed,'kw:え':{...missed,d:2}}});
+  const before=(await state()).srs;
+  await action('endless');
+  for(const id of ['い','え']){
+    const r=await run();
+    assert.deepEqual(r.queue[r.i],{kind:'trace',id});
+    await action('defer');
+  }
+  const after=await run();
+  assert.equal(after.queue[after.i].kind,'discover');
+  assert.deepEqual((await state()).srs,before);
+  await action('finish');
+  await action('home');
+  await action('endless');
+  assert.deepEqual((await run()).queue[0],{kind:'trace',id:'い'});
 });
 
 test('endless practice starts with due work, retries a miss after a gap and ends on request',async()=>{

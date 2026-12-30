@@ -5,7 +5,8 @@ function nextWrite(pool){
 function setWrite(k){
   W.key=k; W.item=KBY[k.slice(3)]; W.strokes=[]; W.cur=null; W.checked=false; W.marks=null; W.msg=''; W.verdict='';
   W.showHint=false; W.isNew=!S.srs[k]; W.introPlayed=false; W.orderShown=false; W.anim=(W.anim||0)+1; W.suggest=null;
-  W.selected=null; W.trace=!inLesson() && S.set.trace;
+  W.teaching=inLesson() && Trip.run.queue[Trip.run.i].kind==='trace';
+  W.selected=null; W.trace=W.teaching || (!inLesson() && S.set.trace);
   W.retry=''; W.guided=W.trace;
 }
 // Only the current question's ink is kept on the device. A resumption
@@ -22,14 +23,15 @@ function restoreLessonInk(run){
     st.every(p=>Array.isArray(p) && p.length===2 && p.every(Number.isFinite)))){
     W.strokes=ink.strokes;
     if(run.result && ['trace','memory'].includes(ink.retry)) W.retry=ink.retry;
-    W.trace=W.retry ? W.retry==='trace' : !!ink.trace && !!run.help;
-    W.guided=W.retry ? W.trace : !!run.help;
+    W.trace=W.teaching || (W.retry ? W.retry==='trace' : !!ink.trace && !!run.help);
+    W.guided=W.teaching || (W.retry ? W.trace : !!run.help);
+    W.introPlayed=W.strokes.length>0;
   }
-  if(run.result && (!W.retry || ink.checked)){
+  if(W.teaching ? ink?.checked : run.result && (!W.retry || ink.checked)){
     W.checked=true;
     W.marks=Array.isArray(ink?.marks)?ink.marks:null;
     W.msg=ink?.msg || t('cmp.model',{strokes:tn('strokes',strokeCount(W.item.ch))});
-    W.verdict=(W.retry?ink.verdict==='ok':run.result.ok)?'ok':W.strokes.length?'off':'';
+    W.verdict=(W.teaching || W.retry?ink.verdict==='ok':run.result.ok)?'ok':W.strokes.length?'off':'';
   }
 }
 // Retries are extra practice on the same prompt. Never change the original
@@ -38,13 +40,14 @@ function retryWriting(phase){
   if(!W.item || (!W.checked && W.retry!=='trace')) return;
   W.strokes=[]; W.cur=null; W.pid=null; W.selected=null; W.marks=null;
   W.checked=false; W.verdict=''; W.msg=''; W.suggest=null;
-  W.retry=phase; W.trace=phase==='trace'; W.guided=W.trace;
+  W.retry=W.teaching?'':phase; W.trace=W.teaching || phase==='trace'; W.guided=W.trace;
   W.orderShown=false; W.introPlayed=true; W.showHint=false; W.anim++;
   saveLessonInk(); render();
   if(inLesson()) window.scrollTo(0,0);
   else $('#cell')?.scrollIntoView({block:'center'});
 }
 function writingTitle(){
+  if(W.teaching) return t('ink.learnTrace');
   if(W.checked) return t('writing');
   if(W.retry==='trace') return t('ink.traceFirst');
   if(W.retry==='memory') return t('ink.fromMemory');
@@ -53,7 +56,7 @@ function writingTitle(){
 function writingAction(){
   if(!W.checked) return '';
   if(W.verdict!=='ok') return 'tryagain';
-  if(W.guided) return 'trymemory';
+  if(W.guided && !W.teaching) return 'trymemory';
   return '';
 }
 function checkWriting(){
@@ -61,11 +64,21 @@ function checkWriting(){
   W.checked=true; W.cur=null; W.anim++; W.marks=result.marks; W.msg=result.msg;
   W.verdict=result.pass?'ok':W.strokes.length?'off':'';
   if(result.pass && (W.retry || W.guided)) W.msg=t(W.guided?'ink.traced':'ink.recovered');
+  if(result.pass && W.trace){
+    const ch=W.item.ch;
+    if(!S.traced[ch]){ S.traced[ch]=true; save(); }
+    if(W.teaching){
+      const r=Trip.run;
+      const later=r.queue.slice(r.i+1).some(q=>q.kind==='write' && q.id===ch);
+      W.msg=t(later?'ink.traceDone':'ink.traceSaved');
+    }
+  }
   W.suggest=result.pass?1:0;
   return result;
 }
 function markGuided(){
   W.guided=true;
+  if(W.teaching) return;
   if(W.retry){
     if(W.retry==='memory'){
       W.retry='trace'; W.trace=true; W.anim++; W.orderShown=false;
@@ -81,7 +94,7 @@ function markGuided(){
   if(note) note.textContent=t('ink.assisted');
 }
 function toggleTrace(){
-  if(W.checked) return;
+  if(W.checked || W.teaching) return;
   if(W.retry){ markGuided(); return; }
   W.trace=!W.trace; W.anim++; W.orderShown=false;
   if(W.trace) markGuided();
@@ -100,28 +113,30 @@ function updatePen(){
   W.cur=null; drawInk(); saveLessonInk();
   const button=$('[data-act="check"]');
   if(button){
-    button.textContent=t(W.strokes.length || W.retry==='trace'?'check':'showme');
-    button.disabled=W.retry==='trace' && !W.strokes.length;
+    const tracing=W.teaching || W.retry==='trace';
+    button.textContent=t(W.strokes.length || tracing?'check':'showme');
+    button.disabled=tracing && !W.strokes.length;
   }
 }
 function inkGrid(){
   return '<svg class="grid" viewBox="0 0 109 109" aria-hidden="true"><line x1="54.5" y1="0" x2="54.5" y2="109"/><line x1="0" y1="54.5" x2="109" y2="54.5"/></svg>';
 }
 function drawingPad(lesson){
-  const tracing=W.retry==='trace';
+  const tracing=W.teaching || W.retry==='trace';
+  const note=W.teaching?'ink.traceLesson':W.retry?(lesson?'ink.retryNote':'ink.keep'):W.guided?'ink.assisted':'ink.hint';
   return `<div class="cell-wrap"><div class="cell" id="cell">
       ${inkGrid()}
       <svg class="guide" id="guide" viewBox="0 0 109 109" aria-hidden="true"></svg>
       <canvas id="ink" role="img" aria-label="${esc(t('write.aria'))}"></canvas>
     </div></div>
-    <div class="tools ink-tools">
+    <div class="tools ink-tools${W.teaching?' teaching-tools':''}">
       <button class="tool" data-act="undo">${esc(t('undo'))}</button>
       <button class="tool" data-act="clear">${esc(t('tool.clear'))}</button>
-      ${tracing?`<button class="tool" data-act="trymemory">${esc(t('ink.skip'))}</button>`:
+      ${W.teaching?'':tracing?`<button class="tool" data-act="trymemory">${esc(t('ink.skip'))}</button>`:
         `<button class="tool" data-act="trace" aria-pressed="${W.trace}">${icon('write')}<span>${esc(t(W.trace?'ink.hide':'trace'))}</span></button>`}
       <button class="tool" data-act="order">${esc(t('order'))}</button>
     </div>
-    ${lesson || W.retry?`<p id="ink-hint" aria-live="polite">${esc(t(W.retry?(lesson?'ink.retryNote':'ink.keep'):W.guided?'ink.assisted':'ink.hint'))}</p>`:''}
+    ${lesson || W.retry?`<p id="ink-hint" aria-live="polite">${esc(t(note))}</p>`:''}
     <div class="actions"><button class="btn primary" data-act="check" ${tracing && !W.strokes.length?'disabled':''}>${esc(t(W.strokes.length || tracing?'check':'showme'))}</button></div>`;
 }
 function strokeClass(i){
@@ -196,7 +211,7 @@ function mountCanvas(){
   cv.addEventListener('pointercancel', pUp);
   cv.addEventListener('contextmenu', e=>e.preventDefault());
   renderGuide();
-  if(W.isNew && !W.introPlayed){ W.introPlayed=true; playOrder(); }
+  if((W.isNew || W.teaching) && !W.introPlayed){ W.introPlayed=true; playOrder(); }
 }
 function renderGuide(){
   const g=$('#guide'); if(!g) return;
@@ -219,6 +234,9 @@ function playOrder(){
     setTimeout(()=>{ if(token!==W.anim) return; p.style.transition=`stroke-dashoffset ${dur}ms ease-in-out`; p.style.strokeDashoffset='0'; addNum(i); }, t);
     t+=dur+200;
   });
+  if(W.teaching && !W.checked) setTimeout(()=>{
+    if(token===W.anim && g.isConnected){ W.orderShown=false; renderGuide(); }
+  },t);
 }
 function focusStroke(index){
   W.anim++;

@@ -106,7 +106,12 @@ def main():
 
     clips = audio_library('voices.zip')
     learning = audio_library('learning.zip')
-    expected = {key for key in clips if len(key) > 1}
+    # Recordings are shared between both paces. Synthesized prompts must
+    # have a separate teaching render so the app never stretches a sentence.
+    recorded = set(json.loads((ROOT.parent / 'LICENSES/recordings.json').read_text(encoding='utf-8')))
+    if not {key for key in clips if len(key) == 1} <= recorded <= set(clips):
+        raise ValueError('Check recorded kana and vocabulary attribution')
+    expected = set(clips) - recorded
     if set(learning) != expected:
         raise ValueError(f'Check teaching-speed clips for {sorted(set(learning) ^ expected)}')
     tpl = tpl.replace('/*JOURNEY_TEXT*/null', json.dumps(travel, ensure_ascii=False))

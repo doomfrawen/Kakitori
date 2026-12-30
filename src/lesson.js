@@ -1,6 +1,12 @@
 // A question carries a stable course ID (or a single kana) and an exercise.
 // Only the active run is device-local. Grades and stamps use the normal save.
 function makeTask(kind,id,extra={}){ return {kind,id,...extra}; }
+function needsTrace(ch){
+  return !S.traced?.[ch] && !(S.srs['kw:'+ch]?.c>0);
+}
+function writingTask(id){
+  return makeTask(needsTrace(id)?'trace':'write',id);
+}
 function taskKey(q){
   if(WORDS.has(q.id)) return q.id;
   return ({write:'kw:',apply:'ka:',listen:'kl:'}[q.kind]||'kr:')+q.id;
@@ -60,7 +66,10 @@ function bossPlan(r,u){
   let questions=[];
   if(r<2){
     questions=items.map(id=>makeTask('recall',id));
-    questions.push(...shuffle(items).map((id,i)=>makeTask(['listen','apply','write'][i%3],id)));
+    questions.push(...shuffle(items).map((id,i)=>{
+      const kind=['listen','apply','write'][i%3];
+      return makeTask(kind==='write' && needsTrace(id)?'listen':kind,id);
+    }));
   } else {
     for(const id of items) questions.push(makeTask(r===6?'choose':'meaning',id));
     for(const id of shuffle(items)) questions.push(makeTask(r===3||r===4?'build':'listenText',id));
@@ -79,16 +88,17 @@ function lessonPlan(r,u,mode){
     for(const [i,id] of group.entries()){
       if(!S.srs['kr:'+id]?.solo) q.push(makeTask('discover',id));
       q.push(makeTask('recognize',id));
+      if(needsTrace(id)) q.push(makeTask('trace',id));
       if(i) q.push(makeTask('recall',group[i-1]));
       if(i===1 && words.length) q.push(makeTask('study',words[0]));
     }
     q.push(makeTask('recall',group[group.length-1]));
     for(const id of shuffle(group)) q.push(makeTask('listen',id));
     for(const id of words.slice(1)) q.push(makeTask('study',id));
-    for(const id of shuffle(group)){
-      q.push(makeTask('apply',id));
-      q.push(makeTask('write',id));
-    }
+    // Leave a listening block between learning the strokes and recalling them.
+    // A highlighted word would otherwise show the answer just before writing.
+    for(const id of shuffle(group)) q.push(makeTask('write',id));
+    for(const id of shuffle(group)) q.push(makeTask('apply',id));
     for(const id of words) q.push(makeTask('meaning',id));
     if(words.length) q.push(finalListening(words,r,u));
   } else {
@@ -108,7 +118,8 @@ function extraTask(run){
   const last=run.queue[run.queue.length-1], mix=pairs().find(p=>p.a!==last?.id && fitsRegion(run.region,p.a));
   if(run.retries?.length && run.retries[0].at<=run.steps) return run.retries.shift().q;
   const waiting=id=>run.retries?.some(retry=>retry.q.id===id);
-  const due=dueKeys().map(taskForReview).find(q=>fitsRegion(run.region,q.id) && q.id!==last?.id && !waiting(q.id));
+  const due=dueKeys().map(taskForReview).find(q=>fitsRegion(run.region,q.id) && q.id!==last?.id &&
+    !waiting(q.id) && !(q.kind==='write' && run.deferredWriting?.[q.id]));
   if(due) return due;
   if(mix && !waiting(mix.a) && run.steps%5===2) return makeTask('recognize',mix.a,{vs:mix.b});
   const r=run.region;
@@ -133,7 +144,9 @@ function extraTask(run){
   const hard=run.combo>=3 || (run.attempts>=5 && run.score/run.attempts>=.8 && run.combo>0);
   const kinds=r<2?(hard?['recall','write','apply','listen']:['recognize','listen']):
     hard && (r===3 || r===4)?['build','listenText']:r===6?['listenText','choose']:['meaning','translate'];
-  return makeTask(rnd(kinds),id);
+  const kind=rnd(kinds);
+  if(kind==='write' && run.deferredWriting?.[id]) return makeTask('listen',id);
+  return kind==='write'?writingTask(id):makeTask(kind,id);
 }
 function requestRun(mode,region=S.set.region,unit=nextUnit(region),pair=null,queue=null){
   S.set.tab='journey';
@@ -185,8 +198,20 @@ function pieces(jp){
   return order;
 }
 function enterTask(resume=false){
-  const r=Trip.run,q=r.queue[r.i];
+  const r=Trip.run;
+  let q=r.queue[r.i];
   if(!q) return completeRun();
+  // A saved lesson or an old failed review may predate guided introductions.
+  // Never replace a drawing in progress or a graded result during an upgrade.
+  if(q.kind==='write' && needsTrace(q.id) && (!resume || (!r.result && !r.ink))){
+    if(r.mode==='boss') q=makeTask('listen',q.id);
+    else {
+      if(r.mode!=='endless' && r.queue.length-r.i>2) r.queue.splice(r.i+3,0,q);
+      q=makeTask('trace',q.id);
+    }
+    r.queue[r.i]=q;
+    r.freshPrompt=true;
+  }
   if(resume || r.i===0) checkStudyAudio();
   Trip.writeTask=null;
   if(!resume || r.freshPrompt){
@@ -205,7 +230,7 @@ function useJourneyHint(){
   Trip.run.help=true; storeLesson();
 }
 function journeyInk(res){
-  if(W.retry){
+  if(W.teaching || W.retry){
     saveLessonInk(); render();
     const actions=$('.ink-choices');
     if(actions && actions.getBoundingClientRect().bottom>innerHeight) actions.scrollIntoView({block:'nearest'});
@@ -217,7 +242,7 @@ function journeyInk(res){
 }
 function scoreTask(ok,wrong=null){
   const r=Trip.run;
-  if(!inLesson() || r.result || r.done) return;
+  if(!inLesson() || r.result || r.done || r.queue[r.i].kind==='trace') return;
   const q=r.queue[r.i], ms=Trip.started?Date.now()-Trip.started:0;
   const correct=ok && !r.help;
   const key=taskKey(q);
@@ -253,12 +278,26 @@ function scoreTask(ok,wrong=null){
   const feedback=$('.jfeedback');
   if(feedback && feedback.getBoundingClientRect().bottom>innerHeight) feedback.scrollIntoView({block:'nearest'});
 }
-function nextTask(){
+function nextTask(defer=false){
   const r=Trip.run, q=r.queue[r.i];
-  if(q.kind==='write' && !W.checked) return;
-  if(!r.result && !['discover','study'].includes(q.kind)) return;
+  const teaching=q.kind==='trace';
+  if(teaching){
+    if(defer){
+      // Deferring is not evidence that the learner is ready for a blank pad.
+      r.queue=r.queue.filter((task,i)=>i<=r.i || task.id!==q.id || task.kind!=='write');
+      // Endless draws from the due list again on every turn. Leave the review
+      // due for the next session without immediately offering it again.
+      if(r.mode==='endless'){
+        if(!r.deferredWriting) r.deferredWriting={};
+        r.deferredWriting[q.id]=true;
+      }
+    }else if(!W.checked || W.verdict!=='ok') return;
+  }else{
+    if(q.kind==='write' && !W.checked) return;
+    if(!r.result && !['discover','study'].includes(q.kind)) return;
+  }
   r.seen[q.id]=(r.seen[q.id]||0)+1; r.i++;
-  if(q.kind==='write'){ W.item=null; Trip.writeTask=null; }
+  if(teaching || q.kind==='write'){ W.item=null; Trip.writeTask=null; }
   if(r.mode==='endless'){
     r.steps=(r.steps||0)+1;
     const next=extraTask(r);
@@ -308,7 +347,7 @@ function questionBody(q,r){
   const kind=q.kind,it=KBY[q.id],word=WORDS.get(q.id);
   if(kind==='discover') return `<div class="discovery"><div>${ja(q.id,'jglyph')}<strong>${it.r}</strong></div>${audioControl()}<p>${esc(mnemonic(it))}</p></div>`;
   if(kind==='study') return `<div class="word-model">${word.prompt?`<p lang="en">${esc(word.prompt)}</p>`:''}${modelAnswer(q)}${audioControl()}</div>`;
-  if(kind==='write') return '<div id="j-write"></div>';
+  if(kind==='write' || kind==='trace') return '<div id="j-write"></div>';
   if(kind==='recall') return `${ja(q.id,'jglyph')}<form id="j-form" class="type-row">
     <input id="j-input" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${jt('placeholder')}" aria-label="${jt('sound')}" value="${esc(r.input)}" ${r.result?'disabled':''}>
     ${jbutton('submit',esc(t('check')),'btn primary',r.result?'disabled':'')}</form>`;
@@ -356,7 +395,7 @@ function renderLesson(v){
   const intro=['discover','study'].includes(q.kind), infinite=r.mode==='endless';
   const count=infinite?jt('question',{n:r.attempts+(result?0:1)}):jt('count',{n:r.i+1,total:r.queue.length});
   const label=r.mode==='boss'?'boss':infinite?'endless':r.mode==='pairs'?'pair':r.mode==='review'?'review':'lesson';
-  const writing=q.kind==='write';
+  const teaching=q.kind==='trace', writing=teaching || q.kind==='write';
   if(writing && Trip.writeTask!==q){
     setWrite('kw:'+q.id); W.isNew=false; Trip.writeTask=q;
     restoreLessonInk(r);
@@ -369,7 +408,10 @@ function renderLesson(v){
     ${q.kind!=='write'&&q.kind!=='listen'&&q.kind!=='listenText'?audioControl(true):''}
     </section>`:'';
   let actions='';
-  if(intro || (result && (!writing || W.checked))){
+  if(teaching && W.verdict!=='ok'){
+    actions=jbutton('defer',esc(t('ink.defer')),'btn ghost ink-move-on');
+  }
+  else if(teaching || intro || (result && (!writing || W.checked))){
     const label=intro?tr('ready'):r.i===r.queue.length-1&&!infinite?tr('finish'):t('next');
     actions=writing && writingAction()?jbutton('next',esc(label)+icon('arrow'),'btn ghost ink-move-on'):jprimary('next',label);
   }
@@ -434,6 +476,7 @@ function journeyAction(button){
     case 'finish': return completeRun();
     case 'play': case 'slow': return playJourney(WORDS.get(q.id)?.jp||q.id,j==='slow');
     case 'word': return playJourney(WORDS.get(word).jp);
+    case 'defer': if(q.kind==='trace') return nextTask(true); return;
     case 'next': return nextTask();
     case 'pick': return scoreTask(r.choices[i]===q.id,r.choices[i]===q.id?null:r.choices[i]);
     case 'answer': useJourneyHint(); return scoreTask(false);

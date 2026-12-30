@@ -62,6 +62,8 @@
 #j-write .ink-choices{margin-bottom:0}
 .jactions .ink-move-on{margin:0 auto;color:var(--ink-2)}
 .ink-tools+#ink-hint{padding-bottom:4px}
+.teaching-tools{display:grid;grid-template-columns:1fr 1fr 1.5fr}
+.teaching-tools [data-act=order]{color:var(--ai);background:var(--ai-soft)}
 @media(max-width:380px){
   .ink-choices .ink-replay,.ink-again{flex:1;min-width:0;padding:8px 6px;overflow-wrap:anywhere}
   .ink-again{font-size:15px}

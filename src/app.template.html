@@ -681,7 +681,7 @@ let nsTimer=null;
 const LS='renshu-v1';
 const GOALS=[5,10,15,20,30,50,100];
 function freshState(){
-  return {v:1, t:0, srs:{}, route:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
+  return {v:1, t:0, srs:{}, traced:{}, route:{}, verbs:0, forms:1, recent:{}, off:[], day:{date:'',count:0,streak:0}, chart:{},
     set:{goal:20, region:0, target:0, tab:'journey', script:'h', rows:['a','ka'], kmode:'cards', dir:'k2r', vmode:'learn', input:'choose', romaji:true, trace:false, strictness:'gentle', voice:'clips', pace:'learning', pscript:'h', pskill:'r', theme:'auto', tour:0, maxGap:0,
       readFirst:true, ctype:'read', cscript:'h', cset:'basic', cmin:'3', corder:'shuffle'}};
 }
@@ -692,6 +692,7 @@ function migrate(o){
   s.day=Object.assign(freshState().day, o.day||{});
   if(!GOALS.includes(s.set.goal)) s.set.goal=20;
   s.srs=o.srs||{}; s.recent=o.recent||{}; s.off=Array.isArray(o.off)?o.off:[];
+  s.traced=o.traced && typeof o.traced==='object' ? o.traced : {};
   s.route=o.route && typeof o.route==='object'?o.route:{};
   if(!Number.isInteger(s.set.region) || s.set.region<0 || s.set.region>7) s.set.region=0;
   if(![0,1,2].includes(s.set.target)) s.set.target=0;
@@ -790,6 +791,7 @@ function mergeStates(a, b){
   o.t=Math.max(a.t||0, b.t||0);
   o.chart=Object.assign({}, a.chart||{});
   for(const k in (b.chart||{})){ if(chBetter(b.chart[k], o.chart[k])) o.chart[k]=b.chart[k]; }
+  o.traced={...a.traced,...b.traced};
   o.route=Object.assign({},a.route||{});
   for(const [k,v] of Object.entries(b.route||{})){
     if(/^[0-7]-\d+$/.test(k)) o.route[k]=Math.max(o.route[k]||0,v);
@@ -802,7 +804,7 @@ function canon(v){
   if(v && typeof v==='object') return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
   return JSON.stringify(v===undefined?null:v);
 }
-function progressOf(st){ return {route:st.route||{}, srs:st.srs||{}, verbs:st.verbs||0, forms:st.forms||1, recent:st.recent||{}, off:st.off||[], day:st.day||{}, chart:st.chart||{}}; }
+function progressOf(st){ return {traced:st.traced||{}, route:st.route||{}, srs:st.srs||{}, verbs:st.verbs||0, forms:st.forms||1, recent:st.recent||{}, off:st.off||[], day:st.day||{}, chart:st.chart||{}}; }
 function sameProgress(a, b){ return canon(progressOf(a))===canon(progressOf(b)); }
 
 /* ================= Phone sync: GitHub or Google ================= */
@@ -1947,7 +1949,7 @@ function renderSettings(v){
   }
   const curLang=S.set.lang||'auto';
   const langOpts=[['auto', t('set.lang.auto',{name:langName(detectLang())})]].concat(LANGS);
-  const ver='2.0.4';
+  const ver='2.0.5';
   const about = PLATFORM==='android' ? t('about.android',{v:ver}) : PLATFORM==='ios' ? t('about.ios',{v:ver}) : t('about.version',{v:ver});
   v.innerHTML = `
     <section class="set-sec" style="margin-top:8px"><h2>${esc(t('set.display'))}</h2>
@@ -1986,7 +1988,8 @@ function renderSettings(v){
     <section class="set-sec"><h2>${esc(t('about.title'))}</h2>
       <p class="credit">${esc(about)}</p>
       <p class="credit">${esc(t('about.credit'))}</p>
-      <p class="credit">FSRS · ts-fsrs (MIT). Japanese speech synthesized with HTS Voice Mei © Nagoya Institute of Technology, MMDAgent Project Team, ${link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')}.</p>
+      <p class="credit">FSRS · ts-fsrs (MIT).</p>
+      <p class="credit">Japanese speech · Fukujinzuke (Lingua Libre, ${link('https://github.com/doomfrawen/Kakitori/blob/codex/practice-flow/LICENSES/recordings.json','Wikimedia Commons')}, ${link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}, trimmed and normalized) · ${link('https://voicevox.hiroshiba.jp/nemo/','VOICEVOX Nemo')}.</p>
       ${LANG!=='en'?`<p class="credit">${esc(t('about.translations'))}</p>`:''}
       <p class="credit">${link(PRIVACY_URL, t('about.privacy'))}</p></section>`;
 }

@@ -4,7 +4,7 @@ Learn Japanese through reading, listening and handwriting practice on your phone
 
 ## Start a Journey
 
-Kakitori 2.0.4 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
+Kakitori 2.0.5 opens on **Journey**. Tap **Start lesson** to learn your first five hiragana in Hokkaido, or choose a starting point on the **Journey map**. The eight regions cover hiragana, katakana, essential words, sentence building, verb forms, kanji in context, conversations and everyday reading.
 
 - Hear a character, type its reading, write it and find it in a word. The course includes 372 words, phrases and sentences with synthesized Japanese audio. Use **Slow** to replay a difficult phrase. For a single kana, **Slow ×2** plays the sound twice with a pause.
 - The first lesson ends with a listening question about a word you just practiced, such as いえ (house). Hiragana and katakana lessons keep automatic reviews within the current script. **Due reviews** still offers everything you have studied. A paused kana lesson from a previous version keeps your completed work and skips the old bonus sentence.
@@ -32,8 +32,10 @@ On Android, if music is playing when you open Kakitori or start practice, a brie
 
 ## Handwriting
 
+- In a kana lesson, **Learn the strokes** shows the stroke order and a numbered guide after you recognize a new character. Trace it and tap **Check**. Retry as often as you like, or choose **Practice later**. These attempts never change your score, combo or daily review count.
+- Once you have traced the character successfully, the lesson asks you to write it on a blank pad after other questions. Recognizing a kana alone does not skip tracing. A successful trace or a previously successful writing review does.
 - Under **Settings → Writing → Stroke strictness**, choose **Gentle** for extra room with proportions and uneven lines, **Standard** for the original distance tolerance or **Strict** for closer matching. Gentle is the default. All three check count, order and direction.
-- Tap **Trace** before checking to show the numbered guide under your pen. Tap **Hide trace** to continue on your own. In Journey, using Trace or Stroke order counts as guided practice for that question.
+- During a memory test, tap **Trace** before checking to show the numbered guide under your pen. Tap **Hide trace** to continue on your own. In Journey, using Trace or Stroke order during a test counts as a hint.
 - After checking, compare your writing with the model. A checkmark indicates a matched stroke and a cross identifies one to review. Tap a stroke number to isolate it in both grids. If the counts differ, compare the two drawings and the total number of strokes.
 - If you miss a stroke, tap **Try Again** and trace the same character in numbered order. Tap **Check**, then **Try from memory** to clear the guide and write on a blank pad. Repeat as often as you like, or tap **Skip tracing** to go straight to the blank pad. Only the first attempt counts toward your Journey score.
 - The stroke checker compares paths to a reference character. It can still misjudge similar shapes or individual writing styles.
@@ -42,7 +44,7 @@ On Android, if music is playing when you open Kakitori or start practice, a brie
 
 Under **Settings → Japanese voice → Speech pace**, choose **Learning pace** (default), **Extra slow** or **Original speed**. You can hear a sample at each pace, from か (ka) to だれのさいふですか。 (Whose wallet is it?). **Slow** replays the current prompt more slowly without changing your preference.
 
-**Built-in audio** uses the Mei voice in pyopenjtalk-plus. Kakitori includes 71 individual kana clips and two recordings for each of 370 distinct words and phrases. The slower readings were synthesized separately. In **Build sentences**, the written phrases are spaced to match the pauses in the teaching audio.
+**Built-in audio** uses human recordings by Fukujinzuke for all 71 basic kana sounds and 171 beginner vocabulary prompts. Hiragana and katakana share pronunciations. The remaining 201 prompts use **VOICEVOX Nemo** at two separately synthesized speeds. In **Build sentences**, the written phrases are spaced to match the pauses in the teaching audio.
 
 **Device voice** uses an installed offline Japanese text-to-speech voice. Sound quality, speed and pronunciation depend on your speech engine. On Android, tap **Voice settings** to look for Japanese voice data. Kakitori falls back to built-in audio if the device voice is missing or fails.
 
@@ -78,7 +80,8 @@ Update all devices to 2.0 before syncing. Older versions can overwrite the stamp
 | `src/ink.js`, `src/ink.css`, `src/handwriting.js` | Writing pad, stroke feedback and scoring |
 | `src/scheduler.js`, `src/vendor/ts-fsrs.min.js` | Review scheduling and the bundled FSRS-7 implementation |
 | `src/speech.js` | Voice selection, playback, slow repeats and offline fallback |
-| `src/voices.zip`, `src/learning.zip`, `tools/build_voices.py` | Original and slower offline MP3 clips and their generator |
+| `src/voices.zip`, `src/learning.zip`, `tools/build_voices.py` | Human recordings, neural speech and their offline packaging script |
+| `src/pronunciations.json`, `tools/build_nemo.py` | Japanese reading overrides and the local neural speech generator |
 | `src/phrasing.json` | Spaces for reading and corresponding spoken pauses in the sentence unit |
 | `src/practice.js`, `src/practice.css`, `src/art.svg` | Practice controls, layout and original illustrations embedded by the build |
 | `src/fonts/` | The Nunito Latin variable font for offline use |
@@ -116,7 +119,9 @@ python3 tools/make_offline.py "$FONT_DIR" src/app.html android android/assets/in
 
 The offline web build leaves the existing `docs/privacy.html` in place. Keep that file when replacing the generated web app.
 
-Regular builds use the checked-in audio. After changing a Japanese prompt or reading, follow the dependency instructions in [tools/build_voices.py](tools/build_voices.py). Run `python3 tools/build_voices.py --check` to check pronunciations and `python3 tools/build_voices.py` to regenerate the archive before rebuilding the HTML.
+Regular builds use the checked-in audio. Run `python3 tools/build_voices.py --check` to verify coverage. The Android builder extracts numbered MP3 files into `android/assets/speech/` for on-demand playback. The web app embeds its audio for offline use.
+
+To recreate the speech library, put the WAV files listed in [the recording manifest](LICENSES/recordings.json) in a working directory using the listed filenames or the original Japanese title without the Lingua Libre prefix. Follow the [VOICEVOX Nemo instructions and license](LICENSES/VOICEVOX-Nemo.md) to render the remaining prompts. Run `python3 tools/build_voices.py --recordings /path/to/recordings --nemo /path/to/wav` before rebuilding the HTML.
 
 From `android/`, run `./build.sh` with the arguments listed at the top of the script to create a signed app bundle (`Kakitori.aab`) and APK (`Kakitori.apk`). It uses the JDK, official Android build-tools 36.1, Android 16 (API 36) platform and bundletool. Keep your signing key outside this repository.
 
@@ -127,7 +132,8 @@ Run `node --test tests/scheduler.test.cjs` with Node.js to check the offline sch
 ## Credits
 
 - The offline scheduler uses [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT) and `@open-spaced-repetition/srs-kit` (BSD 3-Clause) from Open Spaced Repetition. The [bundle](src/vendor/ts-fsrs.min.js) includes both licenses and rebuild instructions.
-- Japanese audio was synthesized using [pyopenjtalk-plus](https://github.com/tsukumijima/pyopenjtalk-plus) and HTS Voice “Mei” by the MMDAgent Project Team, © Nagoya Institute of Technology. The voice and clips are licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See [LICENSES/Mei.txt](LICENSES/Mei.txt).
+- [Fukujinzuke’s Japanese speech recordings](LICENSES/recordings.json) from Lingua Libre via Wikimedia Commons are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Clips were trimmed, level-matched and encoded as MP3. Two single-kana words share their recordings with the kana chart.
+- Synthesized Japanese speech by [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/). If you reuse the generated speech, credit VOICEVOX Nemo, follow the [applicable terms](LICENSES/VOICEVOX-Nemo.md) and require recipients to do the same. The speech may not be used for machine learning.
 - Stroke order data from [KanjiVG](https://kanjivg.tagaini.net) by Ulrich Apel, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The stroke data included in this app is shared under the same license.
 - [Klee One](https://github.com/fontworks-fonts/Klee) by Fontworks, licensed under the SIL Open Font License 1.1. See `LICENSES/OFL-KleeOne.txt`.
 - [Nunito](https://github.com/googlefonts/nunito) by the Nunito Project Authors, licensed under the SIL Open Font License 1.1. The Latin variable font is from Fontsource. See `LICENSES/OFL-Nunito.txt`.

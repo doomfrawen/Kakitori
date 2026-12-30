@@ -1,5 +1,5 @@
-Kakitori's Japanese audio clips in src/voices.zip, src/learning.zip,
-the pronunciation comparison sample and the built apps were
+In Kakitori releases through 2.0.4, Japanese audio in the built apps,
+the speech archives and the pronunciation comparison sample was
 synthesized with the HTS voice "Mei" (mei_normal.htsvoice) released by the
 MMDAgent Project Team. The clips use adjusted speaking rates, trimmed
 silence and normalized levels, and were encoded as mono MP3 files.

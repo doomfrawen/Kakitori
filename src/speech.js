@@ -33,9 +33,9 @@ function voiceSection(){
       </select>
     </div>
     <div class="voice-samples">
-      ${['か','いえ','おはようございます。','だれのさいふですか。'].map((text,i)=>
+      ${['か','き','いえ','おはようございます。','だれのさいふですか。'].map((text,i)=>
       `<button class="btn voice-sample" data-act="voicepreview" data-text="${text}" aria-label="${esc(t('voice.test'))} ${text}">
-         ${icon('audio')}${ja(text)}${i===0?' ka':''}
+         ${icon('audio')}${ja(text)}${i<2?' '+KBY[text].r:''}
        </button>`).join('')}
     </div>
     ${NATIVE?.openVoiceSettings?`<button class="btn ghost small" data-act="voicesettings" ${source==='device'?'':'hidden'}>${icon('settings')}${esc(t('voice.install'))}</button>`:''}
@@ -87,18 +87,28 @@ function playJourney(text,slow=false){
   const spoken=KBY[text]?.s==='h'?KBY[text].other:(plan.teaching && PHRASING[text]?.spoken)||text;
   const key=single?kataToHira(text):text;
   const clip=(plan.teaching && LEARNING_CLIPS[key]) || CLIPS[key];
+  // Human speech has one natural take. Give short words a little more room
+  // at learning pace without resampling single kana or the slower synthesis.
+  if(!single && !LEARNING_CLIPS[key] && plan.teaching){
+    plan.rate=S.set.pace==='extra'?(slow?0.65:0.76):(slow?0.75:0.90);
+  }
   const current=()=>playback===request;
   function replay(callback){
     if(current()) request.timer=setTimeout(()=>{ if(current()) callback(); },180);
   }
   function useClips(){
     if(!current()) return;
-    if(!clip || request.audio){
+    // Android loads only the requested MP3. The browser build is self-contained.
+    let data=clip;
+    if(typeof clip==='number'){
+      try{ data=NATIVE?.pronunciationClip?.(clip); }catch(_){ data=null; }
+    }
+    if(!data || request.audio){
       if(!request.triedVoice) return useDevice();
       toast(t('practice.noaudio'));
       return;
     }
-    const a=request.audio=new Audio('data:audio/mpeg;base64,'+clip);
+    const a=request.audio=new Audio('data:audio/mpeg;base64,'+data);
     a.addEventListener('ended',()=>{ audioUntil=performance.now()+500; });
     a.preservesPitch=true;
     a.playbackRate=plan.rate;
